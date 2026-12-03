@@ -6,6 +6,7 @@ import { FALLBACK_IMG } from '../../components/products/ZoomImage';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
 import { paymentsService } from '../../services/paymentsService';
+import { PAYMENT_METHODS, DEFAULT_PAYMENT_METHOD } from '../../config/paymentMethods';
 import { formatMoney } from '../../utils/formatters';
 import { ENV } from '../../config/env';
 import { ROUTES } from '../../config/routes';
@@ -16,33 +17,40 @@ export default function CartPage() {
   const { user, profile, displayName, firstName } = useAuth();
   const { items, count, subtotal, setQuantity, removeFromCart, clearCart } = useCart();
 
+  const [paymentMethod, setPaymentMethod] = useState(DEFAULT_PAYMENT_METHOD);
   const [notice, setNotice] = useState(null);
   const [paying, setPaying] = useState(false);
   const hasShipping = Boolean(profile?.phone && profile?.shipping_address && profile?.shipping_city);
 
+  const selectedMethodInfo =
+    PAYMENT_METHODS.find((m) => m.label === paymentMethod) || PAYMENT_METHODS[0];
+
   const pay = async () => {
     if (!hasShipping) {
-      toast.error('Completa tu teléfono y dirección de envío para pagar');
+      toast.error('Completa tu teléfono y dirección de envío para confirmar el pedido');
       navigate(ROUTES.ACCOUNT);
       return;
     }
     setPaying(true);
     try {
-      const { url } = await paymentsService.startCheckout(items);
-      window.location.href = url; // pasarela segura de Wompi
+      const { redirectTo } = await paymentsService.startCheckout(items, paymentMethod);
+      clearCart();
+      toast.success(`Pedido creado por ${paymentMethod}`);
+      navigate(redirectTo);
     } catch (err) {
       console.error(err);
       if (err.code === 'missing_shipping') {
-        toast.error('Completa tu teléfono y dirección de envío para pagar');
+        toast.error('Completa tu teléfono y dirección de envío para confirmar el pedido');
         navigate(ROUTES.ACCOUNT);
       } else if (err.code === 'stock') {
         toast.error(`No hay suficientes unidades de ${err.details?.product || 'un producto'}. Ajusta la cantidad.`);
       } else {
-        toast.error('No pudimos iniciar el pago. Inténtalo de nuevo en un momento.');
+        toast.error(err.message || 'No pudimos registrar el pedido. Inténtalo de nuevo.');
       }
       setPaying(false);
     }
   };
+
   const inc = (i) => {
     const r = setQuantity(i.id, i.quantity + 1);
     if (!r.ok) setNotice({ reason: r.reason, name: i.name });
@@ -51,7 +59,7 @@ export default function CartPage() {
 
   const lines = items.map((i) => `• ${i.quantity} x ${i.name} — ${formatMoney(i.quantity * i.sale_price)}`).join('\n');
   const message =
-    `Hola Rogue Garage, soy ${displayName} (${user?.email}) y quiero hacer este pedido:\n\n${lines}\n\nTotal: ${formatMoney(subtotal)}\n\n¿Me confirman disponibilidad y forma de pago?`;
+    `Hola Rogue Garage, soy ${displayName} (${user?.email}) y quiero hacer este pedido por ${paymentMethod}:\n\n${lines}\n\nTotal: ${formatMoney(subtotal)}\n\n¿Me confirman disponibilidad y envío?`;
   const waLink = `https://wa.me/${ENV.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
   return (
@@ -103,6 +111,30 @@ export default function CartPage() {
               <h3>Resumen</h3>
               <div className="row"><span>Artículos</span><span>{count}</span></div>
               <div className="row total"><span>Total</span><span>{formatMoney(subtotal)}</span></div>
+
+              <div style={{ marginTop: '0.75rem', marginBottom: '0.75rem' }}>
+                <label htmlFor="payment-method-select" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.88rem' }}>
+                  Método de pago
+                </label>
+                <select
+                  id="payment-method-select"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  style={{ width: '100%', padding: '0.65rem', borderRadius: '6px' }}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m.id} value={m.label}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                {selectedMethodInfo && (
+                  <small style={{ display: 'block', marginTop: '0.4rem' }}>
+                    {selectedMethodInfo.accountLabel}: <strong>{selectedMethodInfo.accountValue}</strong> ({selectedMethodInfo.holderName})
+                  </small>
+                )}
+              </div>
+
               {hasShipping ? (
                 <small>
                   Enviar a: {profile.shipping_address}, {profile.shipping_city} · {profile.phone}{' '}
@@ -110,17 +142,20 @@ export default function CartPage() {
                 </small>
               ) : (
                 <small>
-                  Para pagar necesitamos tu teléfono y dirección de envío.{' '}
+                  Para confirmar necesitamos tu teléfono y dirección de envío.{' '}
                   <Link to={ROUTES.ACCOUNT} className="inline-link">Completar datos</Link>
                 </small>
               )}
+
               <button type="button" className="btn btn-primary btn-block" onClick={pay} disabled={paying}>
-                <i className="fa-solid fa-lock" aria-hidden="true" /> {paying ? 'Abriendo pago...' : 'Pagar con tarjeta, PSE o Nequi'}
+                <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />{' '}
+                {paying ? 'Registrando pedido...' : `Pedir con ${paymentMethod}`}
               </button>
+
               <a href={waLink} target="_blank" rel="noreferrer" className="btn btn-wa btn-block">
                 <i className="fa-brands fa-whatsapp" /> Enviar pedido por WhatsApp
               </a>
-              <small>Pago seguro con Wompi. También puedes pedir por WhatsApp y te confirmamos disponibilidad y envío.</small>
+              <small>{selectedMethodInfo?.instructions}</small>
             </aside>
           </div>
         )}

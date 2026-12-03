@@ -9,7 +9,6 @@ export default function NotificationBell({ role = 'admin' }) {
 
   const storageKey = `rg_notifications_${role}`;
 
-  // Cargar notificaciones guardadas en localStorage
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -19,7 +18,6 @@ export default function NotificationBell({ role = 'admin' }) {
     }
   }, [storageKey]);
 
-  // Guardar cambios en localStorage
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(notifications.slice(0, 30)));
@@ -28,7 +26,6 @@ export default function NotificationBell({ role = 'admin' }) {
     }
   }, [notifications, storageKey]);
 
-  // Cerrar menú al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -51,10 +48,8 @@ export default function NotificationBell({ role = 'admin' }) {
     ]);
   };
 
-  // Suscripción en tiempo real a Supabase
   useEffect(() => {
-    const channelName = `rg-live-notifs-${role}`;
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel(`rg-live-notifs-${role}`);
 
     if (role === 'admin') {
       channel.on(
@@ -79,6 +74,7 @@ export default function NotificationBell({ role = 'admin' }) {
         { event: 'INSERT', schema: 'public', table: 'products' },
         (payload) => {
           const row = payload.new || {};
+          if (row.is_active === false) return;
           const precio = row.sale_price != null ? ` — ${formatMoney(Number(row.sale_price))}` : '';
           pushNotification({
             title: 'Nuevo producto disponible',
@@ -135,7 +131,6 @@ export default function NotificationBell({ role = 'admin' }) {
         <i className="fa-solid fa-bell" style={{ color: '#c8a874' }}></i>
         <span style={{ fontSize: '0.85rem' }}>Avisos</span>
 
-        {/* Punto indicador cuando hay notificaciones sin leer */}
         {unreadCount > 0 && (
           <span
             style={{
@@ -195,7 +190,14 @@ export default function NotificationBell({ role = 'admin' }) {
                 <button
                   type="button"
                   onClick={markAllRead}
-                  style={{ background: 'none', border: 'none', color: '#c8a874', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#c8a874',
+                    cursor: 'pointer',
+                    fontSize: '0.75rem',
+                    fontWeight: 'bold',
+                  }}
                 >
                   Marcar leídas
                 </button>
@@ -204,7 +206,13 @@ export default function NotificationBell({ role = 'admin' }) {
                 <button
                   type="button"
                   onClick={clearAll}
-                  style={{ background: 'none', border: 'none', color: '#aab2c0', cursor: 'pointer', fontSize: '0.75rem' }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#aab2c0',
+                    cursor: 'pointer',
+                    fontSize: '0.75rem',
+                  }}
                 >
                   Limpiar
                 </button>

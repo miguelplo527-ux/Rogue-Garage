@@ -5,6 +5,7 @@ import Logo from './Logo';
 import { ROUTES } from '../../config/routes';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
+import NotificationBell from '../common/NotificationBell';
 
 const linkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
 
@@ -58,6 +59,7 @@ export default function Navbar() {
 
           {user && (
             <div className="nav-end">
+              <NotificationBell role="client" />
               <NavLink to={ROUTES.CART} className={(s) => `${linkClass(s)} cart-link`} aria-label={`Carrito, ${count} artículos`}>
                 <i className="fa-solid fa-cart-shopping" /> Carrito
                 {count > 0 && <span className="cart-badge">{count}</span>}

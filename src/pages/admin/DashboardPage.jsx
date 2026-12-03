@@ -15,17 +15,30 @@ export default function DashboardPage() {
     productosActivos: 0,
     stockBajo: [],
   });
+  const [frequentModels, setFrequentModels] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       try {
-        const [{ data: products }, { data: sales }, { data: purchases }] = await Promise.all([
+        const [
+          { data: products },
+          { data: sales },
+          { data: purchases },
+          { data: modelsData, error: modelsError },
+        ] = await Promise.all([
           supabase.from('products').select('id, name, sku, stock, min_stock, cost_price, sale_price').eq('is_active', true),
           supabase.from('sales').select('total, date, status').eq('status', 'completada'),
           supabase.from('purchases').select('total, date'),
+          supabase.rpc('get_frequent_models', { lim: 5 }),
         ]);
+
+        if (modelsError) {
+          console.warn('get_frequent_models:', modelsError.message);
+        } else {
+          setFrequentModels(modelsData || []);
+        }
 
         const prodList = products || [];
         const salesList = sales || [];
@@ -138,7 +151,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* GRÁFICA + ALERTAS */}
+      {/* GRÁFICA + ALERTAS Y MODELOS FRECUENTES */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
         <div style={{ ...cardStyle, gridColumn: 'span 2' }}>
           <h3 style={{ color: '#fff', marginTop: 0, marginBottom: '1.2rem', fontSize: '1.1rem' }}>
@@ -171,32 +184,57 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div style={cardStyle}>
-          <h3 style={{ color: '#fff', marginTop: 0, marginBottom: '1.2rem', fontSize: '1.1rem' }}>
-            Alertas de Stock Bajo ({stats.stockBajo.length})
-          </h3>
-          {stats.stockBajo.length === 0 ? (
-            <p style={{ color: '#4caf50', fontSize: '0.9rem', textAlign: 'center', marginTop: '2rem' }}>
-              Todo el inventario está por encima del mínimo.
-            </p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
-              {stats.stockBajo.map((p) => (
-                <div
-                  key={p.id}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#10141b', padding: '0.75rem 1rem', borderRadius: '6px', border: '1px solid rgba(229, 72, 77, 0.35)' }}
-                >
-                  <div>
-                    <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.9rem' }}>{p.name}</div>
-                    <div style={{ color: '#aab2c0', fontSize: '0.75rem' }}>SKU: {p.sku || 'N/A'}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div style={cardStyle}>
+            <h3 style={{ color: '#fff', marginTop: 0, marginBottom: '1.2rem', fontSize: '1.1rem' }}>
+              Modelos Más Vendidos (180 días)
+            </h3>
+            {frequentModels.length === 0 ? (
+              <p style={{ color: '#8892a2', fontSize: '0.88rem', margin: 0 }}>
+                Sin modelos registrados aún en ventas completadas.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {frequentModels.map((m) => (
+                  <div
+                    key={m.model}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#10141b', padding: '0.65rem 0.9rem', borderRadius: '6px', border: '1px solid #333d4d' }}
+                  >
+                    <span style={{ color: '#fff', fontSize: '0.9rem', fontWeight: '500' }}>{m.model}</span>
+                    <span style={{ color: '#c8a874', fontWeight: 'bold', fontSize: '0.85rem' }}>{m.units} unds</span>
                   </div>
-                  <span style={{ color: '#e5484d', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                    {p.stock} unds
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={cardStyle}>
+            <h3 style={{ color: '#fff', marginTop: 0, marginBottom: '1.2rem', fontSize: '1.1rem' }}>
+              Alertas de Stock Bajo ({stats.stockBajo.length})
+            </h3>
+            {stats.stockBajo.length === 0 ? (
+              <p style={{ color: '#4caf50', fontSize: '0.9rem', textAlign: 'center', marginTop: '1rem' }}>
+                Todo el inventario está por encima del mínimo.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '220px', overflowY: 'auto' }}>
+                {stats.stockBajo.map((p) => (
+                  <div
+                    key={p.id}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#10141b', padding: '0.75rem 1rem', borderRadius: '6px', border: '1px solid rgba(229, 72, 77, 0.35)' }}
+                  >
+                    <div>
+                      <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.9rem' }}>{p.name}</div>
+                      <div style={{ color: '#aab2c0', fontSize: '0.75rem' }}>SKU: {p.sku || 'N/A'}</div>
+                    </div>
+                    <span style={{ color: '#e5484d', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                      {p.stock} unds
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </>
