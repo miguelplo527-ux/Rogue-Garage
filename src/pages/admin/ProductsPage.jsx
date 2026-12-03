@@ -2,12 +2,9 @@ import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useProducts } from '../../hooks/useProducts';
 import { productsService } from '../../services/productsService';
-import * as ProductFormModule from '../../components/products/ProductForm';
-import * as ProductListModule from '../../components/products/ProductList';
+import { ProductForm } from '../../components/products/ProductForm';
+import { ProductList } from '../../components/products/ProductList';
 import { formatMoney } from '../../utils/formatters';
-
-const ProductForm = ProductFormModule.default || ProductFormModule.ProductForm;
-const ProductList = ProductListModule.default || ProductListModule.ProductList;
 
 function normalizeProductPayload(formData) {
   const cleanSku = typeof formData?.sku === 'string' ? formData.sku.trim() : '';
@@ -33,7 +30,7 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [search, setSearch] = useState('');
-  const [stockFilter, setStockFilter] = useState('all'); // all | low | out
+  const [stockFilter, setStockFilter] = useState('all');
 
   const stats = useMemo(() => {
     const total = products.length;
@@ -111,14 +108,14 @@ export default function ProductsPage() {
           throw new Error('No se encontró el método de actualización en productsService');
         }
         await updateFn.call(productsService, editingProduct.id, payload);
-        toast.success('Producto actualizado');
+        toast.success('Producto actualizado exitosamente');
       } else {
         const createFn = productsService?.create || productsService?.createProduct;
         if (typeof createFn !== 'function') {
           throw new Error('No se encontró el método de creación en productsService');
         }
         await createFn.call(productsService, payload);
-        toast.success('Producto creado con stock inicial 0. Registra entradas en Compras.');
+        toast.success('Producto creado con stock inicial 0. Registra su entrada en Compras.');
       }
 
       closeForm();
@@ -315,19 +312,17 @@ export default function ProductsPage() {
           <p style={{ color: '#aab2c0', margin: '1rem 0 0 0' }}>
             No hay productos que coincidan con el filtro actual.
           </p>
-        ) : ProductList ? (
+        ) : (
           <ProductList
             products={filteredProducts}
             onEdit={openEditForm}
             onDelete={handleDelete}
             deletingId={deletingId}
           />
-        ) : (
-          <p style={{ color: '#f06464' }}>No se encontró el componente ProductList.</p>
         )}
       </div>
 
-      {formOpen && ProductForm && (
+      {formOpen && (
         <ProductForm
           key={editingProduct?.id ? `edit-${editingProduct.id}` : `new-${formKey}`}
           productToEdit={editingProduct}
