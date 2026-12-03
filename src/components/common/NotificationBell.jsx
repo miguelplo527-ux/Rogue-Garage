@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/formatters';
 
-export default function NotificationBell({ role = 'admin' }) {
+export default function NotificationBell({ role = 'admin', variant = 'floating' }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -49,7 +49,7 @@ export default function NotificationBell({ role = 'admin' }) {
   };
 
   useEffect(() => {
-    const channel = supabase.channel(`rg-live-notifs-${role}`);
+    const channel = supabase.channel(`rg-live-notifs-${role}-${variant}`);
 
     if (role === 'admin') {
       channel.on(
@@ -90,7 +90,7 @@ export default function NotificationBell({ role = 'admin' }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [role]);
+  }, [role, variant]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -108,42 +108,75 @@ export default function NotificationBell({ role = 'admin' }) {
     );
   };
 
+  const isFloating = variant === 'floating';
+
   return (
-    <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
+    <div
+      ref={dropdownRef}
+      style={
+        isFloating
+          ? {
+              position: 'fixed',
+              right: '24px',
+              bottom: '92px', // Justo encima del botón flotante de WhatsApp
+              zIndex: 1050,
+            }
+          : { position: 'relative', display: 'inline-block' }
+      }
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         title="Notificaciones"
-        style={{
-          position: 'relative',
-          background: '#1d2430',
-          color: '#fff',
-          border: '1px solid #4b576b',
-          borderRadius: '8px',
-          padding: '8px 12px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontWeight: 'bold',
-        }}
+        aria-label="Notificaciones"
+        style={
+          isFloating
+            ? {
+                position: 'relative',
+                width: '52px',
+                height: '52px',
+                borderRadius: '50%',
+                background: '#1d2430',
+                color: '#c8a874',
+                border: '1px solid #c8a874',
+                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.55)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.15rem',
+              }
+            : {
+                position: 'relative',
+                background: '#1d2430',
+                color: '#fff',
+                border: '1px solid #4b576b',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontWeight: 'bold',
+              }
+        }
       >
-        <i className="fa-solid fa-bell" style={{ color: '#c8a874' }}></i>
-        <span style={{ fontSize: '0.85rem' }}>Avisos</span>
+        <i className="fa-solid fa-bell"></i>
+        {!isFloating && <span style={{ fontSize: '0.85rem' }}>Avisos</span>}
 
         {unreadCount > 0 && (
           <span
             style={{
               position: 'absolute',
-              top: '-5px',
-              right: '-5px',
-              minWidth: '18px',
-              height: '18px',
+              top: '-4px',
+              right: '-4px',
+              minWidth: '20px',
+              height: '20px',
               padding: '0 5px',
               borderRadius: '999px',
               background: '#e5484d',
               color: '#fff',
-              fontSize: '0.7rem',
+              fontSize: '0.72rem',
               fontWeight: 'bold',
               display: 'flex',
               alignItems: 'center',
@@ -161,14 +194,16 @@ export default function NotificationBell({ role = 'admin' }) {
           style={{
             position: 'absolute',
             right: 0,
-            top: 'calc(100% + 8px)',
+            ...(isFloating
+              ? { bottom: 'calc(100% + 10px)' }
+              : { top: 'calc(100% + 8px)' }),
             width: '330px',
             maxWidth: '90vw',
             background: '#1d2430',
             border: '1px solid #4b576b',
-            borderRadius: '10px',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.6)',
-            zIndex: 1000,
+            borderRadius: '12px',
+            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.65)',
+            zIndex: 1100,
             overflow: 'hidden',
           }}
         >
