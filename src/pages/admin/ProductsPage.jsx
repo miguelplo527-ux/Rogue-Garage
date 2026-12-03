@@ -42,13 +42,16 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
     supabase.from('suppliers').select('*').order('name').then(({ data }) => setSuppliers(data || []));
   }, []);
 
-  const handleUrl = () => {
+  // Carga automática: apenas se pega/escribe una URL válida, se muestra la imagen
+  useEffect(() => {
     const url = cleanImageUrl(urlInput);
-    if (!url) return toast.error('Pega el enlace de Cloudinary (debe empezar con https://)');
-    setImageUrl(url);
-    setUrlInput('');
-    toast.success('Imagen lista');
-  };
+    if (!url) return;
+    const t = setTimeout(() => {
+      setImageUrl(url);
+      setUrlInput('');
+    }, 400);
+    return () => clearTimeout(t);
+  }, [urlInput]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -137,25 +140,19 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
           {!image_url && (
             <>
               <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '8px', display: 'block' }}>URL de la imagen (Cloudinary)</label>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input
-                  type="url"
-                  placeholder="https://res.cloudinary.com/..."
-                  value={urlInput}
-                  onChange={e => setUrlInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleUrl(); } }}
-                  style={inputStyle}
-                />
-                <button type="button" onClick={handleUrl} style={{ background: '#4b576b', color: '#fff', border: '1px solid #444', padding: '0 16px', borderRadius: '6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                  Usar
-                </button>
-              </div>
+              <input
+                type="url"
+                placeholder="Pega aquí el enlace: https://res.cloudinary.com/..."
+                value={urlInput}
+                onChange={e => setUrlInput(e.target.value)}
+                style={inputStyle}
+              />
             </>
           )}
 
           {image_url && (
             <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-              <img src={image_url} alt="preview" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #4caf50' }} />
+              <img src={image_url} alt="preview" onError={() => { toast.error('No se pudo cargar la imagen. Revisa el enlace.'); setImageUrl(''); }} style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #4caf50' }} />
               <button type="button" onClick={() => setImageUrl('')} style={{ background: 'none', border: 'none', color: '#e5484d', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>Cambiar foto</button>
             </div>
           )}

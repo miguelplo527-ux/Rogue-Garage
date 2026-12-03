@@ -54,6 +54,9 @@ export default function GalleryPage() {
 
       <form onSubmit={upload} style={{ ...box, display: 'grid', gap: '1rem', maxWidth: 560, marginBottom: '2rem' }}>
         <input type="url" placeholder="URL de la foto (Cloudinary: https://res.cloudinary.com/...)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} style={input} aria-label="URL de la foto" />
+        {cleanImageUrl(imageUrl) && (
+          <img src={cleanImageUrl(imageUrl)} alt="Vista previa" onError={(e) => { e.currentTarget.style.display = 'none'; }} onLoad={(e) => { e.currentTarget.style.display = 'block'; }} style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8, border: '2px solid #4caf50' }} />
+        )}
         <input placeholder="Vehículo (Ej: Toyota TXL)" value={vehicle} onChange={(e) => setVehicle(e.target.value)} style={input} />
         <input placeholder="Descripción corta (opcional)" value={caption} onChange={(e) => setCaption(e.target.value)} style={input} />
         <button type="submit" disabled={busy} style={{ padding: '0.9rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: 6, cursor: 'pointer' }}>

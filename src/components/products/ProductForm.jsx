@@ -1,158 +1,204 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { productsService } from '../../services/productsService';
-import { storageService } from '../../services/storageService';
+import { supabase } from '../../services/supabaseClient';
 import { CATEGORIES, BRANDS } from '../../utils/constants';
 
-export default function ProductForm({ product, onClose, onSuccess }) {
+const cleanImageUrl = (raw) => {
+  const url = (raw || '').trim();
+  if (!/^https:\/\/\S+$/i.test(url)) return null;
+  if (
+    url.includes('res.cloudinary.com') &&
+    url.includes('/upload/') &&
+    !/\/upload\/[a-z]{1,3}_/i.test(url)
+  ) {
+    return url.replace('/upload/', '/upload/f_auto,q_auto/');
+  }
+  return url;
+};
+
+export function ProductForm({ productToEdit, onClose, onSuccess }) {
+  const isEditing = !!productToEdit;
+
   const [form, setForm] = useState({
-    sku: product?.sku || '',
-    name: product?.name || '',
-    description: product?.description || '',
-    brand: product?.brand || 'Genérico',
-    cost_price: product?.cost_price || '',
-    sale_price: product?.sale_price || '',
-    stock: product?.stock || '',
-    category: product?.categories?.name || 'Body Kit',
-    image_url: product?.image_url || '',
+    sku: productToEdit?.sku || '',
+    name: productToEdit?.name || '',
+    description: productToEdit?.description || '',
+    sale_price: productToEdit?.sale_price ?? '',
+    cost_price: productToEdit?.cost_price ?? 0,
+    stock: productToEdit?.stock ?? 0,
+    min_stock: productToEdit?.min_stock ?? 3,
+    vehicle_model: productToEdit?.vehicle_model || '',
+    brand: productToEdit?.brand || 'Genérico',
+    category: productToEdit?.category || CATEGORIES[0],
   });
+
+  const [image_url, setImageUrl] = useState(productToEdit?.image_url || '');
+  const [urlInput, setUrlInput] = useState('');
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
-  const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Subir imagen a Supabase Storage
-  const handleImage = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const url = await storageService.uploadImage(file);
-      update('image_url', url);
-      toast.success('Imagen subida correctamente');
-    } catch (err) {
-      toast.error('Error al subir imagen. Revisa los permisos del bucket.');
-      console.error(err);
-    } finally {
-      setUploading(false);
-    }
-  };
+  useEffect(() => {
+    const url = cleanImageUrl(urlInput);
+    if (!url) return;
+    const t = setTimeout(() => {
+      setImageUrl(url);
+      setUrlInput('');
+    }, 400);
+    return () => clearTimeout(t);
+  }, [urlInput]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Validaciones básicas
-    if (!form.sku || !form.name || !form.sale_price) {
-      toast.error('SKU, Nombre y Precio de venta son obligatorios');
-      return;
-    }
-
     setSaving(true);
     try {
-      // Buscar ID de la categoría
-      const { data: catData } = await import('../../services/supabaseClient').then(m => 
-        m.supabase.from('categories').select('id').eq('name', form.category).single()
-      );
+      const { data: catData } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('name', form.category)
+        .maybeSingle();
 
       const payload = {
-        sku: form.sku.toUpperCase(),
-        name: form.name,
-        description: form.description,
-        brand: form.brand,
+        sku: form.sku.trim(),
+        name: form.name.trim(),
+        description: form.description.trim(),
+        vehicle_model: form.vehicle_model.trim(),
+        brand: form.brand || 'Genérico',
+        category: form.category,
+        category_id: catData?.id || null,
+        sale_price: Number(form.sale_price) || 0,
         cost_price: Number(form.cost_price) || 0,
-        sale_price: Number(form.sale_price),
-        stock: Number(form.stock) || 0,
-        image_url: form.image_url,
-        category_id: catData?.id || null
+        min_stock: Number(form.min_stock) || 0,
+        // El stock inicial al crear siempre arranca en 0; entra por Compras
+        stock: isEditing ? Number(form.stock) || 0 : 0,
+        image_url,
       };
 
-      if (product?.id) {
-        await productsService.update(product.id, payload);
-        toast.success('Producto actualizado');
+      if (isEditing) {
+        await productsService.update(productToEdit.id, payload);
+        toast.success('Producto actualizado exitosamente');
       } else {
         await productsService.create(payload);
-        toast.success('Producto creado');
+        toast.success('Producto creado con stock inicial 0. Registra su entrada en Compras.');
       }
-      onSuccess?.();
-      onClose?.();
+
+      onSuccess();
+      onClose();
     } catch (err) {
-      toast.error(err.message || 'Error al guardar');
+      console.error(err);
+      toast.error('Error al guardar: ' + (err.message || 'Verifica los datos'));
     } finally {
       setSaving(false);
     }
   };
 
+  const inputStyle = {
+    padding: '0.8rem',
+    background: '#10141b',
+    border: '1px solid #4b576b',
+    color: '#fff',
+    borderRadius: '4px',
+    width: '100%',
+    boxSizing: 'border-box',
+  };
+
   return (
-    <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
-      <div className="modal-content" style={{ background: '#111', padding: '2rem', borderRadius: '8px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-          <h3 style={{ margin: 0, color: '#fff' }}>{product ? 'Editar Producto' : 'Nuevo Producto'}</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#fff', fontSize: '1.5rem', cursor: 'pointer' }}>×</button>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
+      <form
+        onSubmit={handleSubmit}
+        style={{ background: '#1d2430', padding: '2rem', borderRadius: '8px', width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', border: '1px solid #4b576b' }}
+      >
+        <h2 style={{ color: '#fff', margin: 0 }}>
+          {isEditing ? 'Editar Producto' : 'Nuevo Producto en Catálogo'}
+        </h2>
+
+        {!isEditing && (
+          <div style={{ background: 'rgba(200, 168, 116, 0.1)', border: '1px solid rgba(200, 168, 116, 0.35)', color: '#e6d2ae', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.85rem' }}>
+            El stock inicial será <strong>0 unidades</strong>. Las entradas de mercancía y costos reales se registran desde <strong>Compras</strong>.
+          </div>
+        )}
+
+        <input placeholder="SKU (Ej: BK-TXL-001)" value={form.sku} required onChange={(e) => update('sku', e.target.value)} style={inputStyle} />
+        <input placeholder="Nombre del producto" value={form.name} required onChange={(e) => update('name', e.target.value)} style={inputStyle} />
+        <input placeholder="Modelo de vehículo (Ej: Toyota TXL; varios separados por coma)" value={form.vehicle_model} onChange={(e) => update('vehicle_model', e.target.value)} style={inputStyle} />
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div>
+            <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '5px', display: 'block' }}>Marca</label>
+            <select value={form.brand} onChange={(e) => update('brand', e.target.value)} style={inputStyle}>
+              {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '5px', display: 'block' }}>Categoría</label>
+            <select value={form.category} onChange={(e) => update('category', e.target.value)} style={inputStyle}>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1rem' }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>SKU *</label>
-              <input required value={form.sku} onChange={(e) => update('sku', e.target.value)} placeholder="BK-TXL-001" style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }} />
-            </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Nombre del Producto *</label>
-              <input required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Ej: Bodykit completo Toyota TXL" style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }} />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-             <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Costo (Compra)</label>
-              <input type="number" value={form.cost_price} onChange={(e) => update('cost_price', e.target.value)} placeholder="Ej: 50000" style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }} />
-            </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Precio Venta (Público) *</label>
-              <input type="number" required value={form.sale_price} onChange={(e) => update('sale_price', e.target.value)} placeholder="Ej: 85000" style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }} />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Stock *</label>
-              <input type="number" required value={form.stock} onChange={(e) => update('stock', e.target.value)} style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }} />
-            </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Marca</label>
-              <select value={form.brand} onChange={(e) => update('brand', e.target.value)} style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }}>
-                {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
-            </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Categoría</label>
-              <select value={form.category} onChange={(e) => update('category', e.target.value)} style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px' }}>
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-          </div>
-
+        <div style={{ display: 'grid', gridTemplateColumns: isEditing ? '1fr 1fr 1fr' : '1fr 1fr', gap: '1rem' }}>
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Imagen del Producto</label>
-            <input type="file" accept="image/*" onChange={handleImage} disabled={uploading} style={{ color: '#fff' }} />
-            {uploading && <p style={{ color: '#c8a874', fontSize: '0.8rem', marginTop: '0.5rem' }}>Subiendo imagen...</p>}
-            {form.image_url && <img src={form.image_url} alt="Preview" style={{ width: '80px', height: '80px', objectFit: 'cover', marginTop: '1rem', borderRadius: '4px' }} />}
+            <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '5px', display: 'block' }}>Precio Venta (COP)</label>
+            <input type="number" min="0" value={form.sale_price} required onChange={(e) => update('sale_price', e.target.value)} style={inputStyle} />
           </div>
-
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', color: '#aaa', fontSize: '0.9rem' }}>Descripción</label>
-            <textarea value={form.description} onChange={(e) => update('description', e.target.value)} rows="3" style={{ width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '4px', resize: 'vertical' }} />
+            <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '5px', display: 'block' }}>Alerta Stock Mínimo</label>
+            <input type="number" min="0" value={form.min_stock} onChange={(e) => update('min_stock', e.target.value)} style={inputStyle} />
           </div>
+          {isEditing && (
+            <div>
+              <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '5px', display: 'block' }}>Stock Actual</label>
+              <input type="number" min="0" value={form.stock} onChange={(e) => update('stock', e.target.value)} style={inputStyle} />
+            </div>
+          )}
+        </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
-            <button type="button" onClick={onClose} style={{ padding: '0.8rem 1.5rem', background: 'transparent', border: '1px solid #555', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
-            <button type="submit" disabled={saving || uploading} style={{ padding: '0.8rem 1.5rem', background: '#c8a874', border: 'none', color: '#000', fontWeight: 'bold', borderRadius: '4px', cursor: 'pointer' }}>
-              {saving ? 'Guardando...' : 'Guardar Producto'}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div style={{ background: '#10141b', padding: '1.2rem', borderRadius: '8px', border: '1px dashed #4b576b', textAlign: 'center' }}>
+          {!image_url ? (
+            <>
+              <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '8px', display: 'block' }}>URL de la imagen (Cloudinary)</label>
+              <input
+                type="url"
+                placeholder="Pega aquí el enlace: https://res.cloudinary.com/..."
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                style={inputStyle}
+              />
+            </>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+              <img
+                src={image_url}
+                alt="preview"
+                onError={() => { toast.error('No se pudo cargar la imagen.'); setImageUrl(''); }}
+                style={{ width: '110px', height: '110px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #c8a874' }}
+              />
+              <button type="button" onClick={() => setImageUrl('')} style={{ background: 'none', border: 'none', color: '#e5484d', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>
+                Cambiar foto
+              </button>
+            </div>
+          )}
+        </div>
+
+        <textarea
+          placeholder="Descripción del producto"
+          rows="3"
+          value={form.description}
+          onChange={(e) => update('description', e.target.value)}
+          style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
+        />
+
+        <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
+          <button type="button" onClick={onClose} style={{ flex: 1, padding: '0.9rem', background: 'transparent', border: '1px solid #555', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={saving} style={{ flex: 1, padding: '0.9rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+            {saving ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Crear Producto'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
