@@ -1,53 +1,94 @@
 import { supabase } from './supabaseClient';
 
+function sanitizeProductData(data = {}) {
+  const cleanSku = typeof data.sku === 'string' ? data.sku.trim() : '';
+  const payload = {
+    ...data,
+    sku: cleanSku ? cleanSku : null,
+  };
+
+  if (typeof payload.name === 'string') {
+    payload.name = payload.name.trim();
+  }
+  if (typeof payload.description === 'string') {
+    payload.description = payload.description.trim();
+  }
+  if (typeof payload.vehicle_model === 'string') {
+    payload.vehicle_model = payload.vehicle_model.trim();
+  }
+  if ('sale_price' in payload && payload.sale_price !== undefined) {
+    payload.sale_price = Number(payload.sale_price) || 0;
+  }
+  if ('cost_price' in payload && payload.cost_price !== undefined) {
+    payload.cost_price = Number(payload.cost_price) || 0;
+  }
+  if ('min_stock' in payload && payload.min_stock !== undefined) {
+    payload.min_stock = Number(payload.min_stock) || 0;
+  }
+  if ('stock' in payload && payload.stock !== undefined) {
+    payload.stock = Number(payload.stock) || 0;
+  }
+
+  return payload;
+}
+
+async function getAllProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+async function createProductItem(productData) {
+  const payload = sanitizeProductData(productData);
+  const { data, error } = await supabase
+    .from('products')
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function updateProductItem(id, productData) {
+  if (!id) throw new Error('Falta el ID del producto para actualizar');
+  const payload = sanitizeProductData(productData);
+  const { data, error } = await supabase
+    .from('products')
+    .update(payload)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function deleteProductItem(id) {
+  if (!id) throw new Error('Falta el ID del producto para eliminar');
+  const { error } = await supabase
+    .from('products')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+  return true;
+}
+
 export const productsService = {
-  async getAll(filters = {}) {
-    // Agregamos 'profiles(full_name)' para traer el nombre de quien lo registró
-    let query = supabase
-      .from('products')
-      .select('*, categories(name), profiles(full_name)')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
-    
-    if (filters.search) {
-      query = query.or(`name.ilike.%${filters.search}%,sku.ilike.%${filters.search}%,brand.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
-    }
-    
-    const { data, error } = await query;
-    if (error) throw error;
-    return data;
-  },
-
-  async getById(id) {
-    const { data, error } = await supabase
-      .from('products').select('*, categories(name)').eq('id', id).single();
-    if (error) throw error;
-    return data;
-  },
-
-  async create(product) {
-    const { data, error } = await supabase.from('products').insert(product).select().single();
-    if (error) throw error;
-    return data;
-  },
-
-  async update(id, product) {
-    const { data, error } = await supabase
-      .from('products').update({ ...product, updated_at: new Date() }).eq('id', id).select().single();
-    if (error) throw error;
-    return data;
-  },
-
-  async archive(id) {
-    const { error } = await supabase.from('products').update({ is_active: false }).eq('id', id);
-    if (error) throw error;
-  },
-
-  async getNextSku(prefix) {
-    const { data } = await supabase
-      .from('products').select('sku').like('sku', `${prefix}-%`);
-    const nums = (data || []).map(p => parseInt(p.sku.split('-').pop(), 10));
-    const next = nums.length ? Math.max(...nums) + 1 : 1;
-    return String(next).padStart(3, '0');
-  },
+  getAll: getAllProducts,
+  getProducts: getAllProducts,
+  create: createProductItem,
+  createProduct: createProductItem,
+  update: updateProductItem,
+  updateProduct: updateProductItem,
+  remove: deleteProductItem,
+  delete: deleteProductItem,
+  deleteProduct: deleteProductItem,
 };
+
+export default productsService;
