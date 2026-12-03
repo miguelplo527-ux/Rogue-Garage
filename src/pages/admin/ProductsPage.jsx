@@ -1,11 +1,20 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useProducts } from '../../hooks/useProducts';
 import { productsService } from '../../services/productsService';
-import { storageService } from '../../services/storageService';
 import { formatMoney } from '../../utils/formatters';
 import { supabase } from '../../services/supabaseClient';
 import { CATEGORIES, BRANDS } from '../../utils/constants';
+
+// Acepta solo URLs https. Si es de Cloudinary, agrega f_auto,q_auto para que pese menos.
+const cleanImageUrl = (raw) => {
+  const url = (raw || '').trim();
+  if (!/^https:\/\/\S+$/i.test(url)) return null;
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !/\/upload\/[a-z]{1,3}_/i.test(url)) {
+    return url.replace('/upload/', '/upload/f_auto,q_auto/');
+  }
+  return url;
+};
 
 function ProductForm({ productToEdit, onClose, onSuccess }) {
   const isEditing = !!productToEdit;
@@ -25,9 +34,7 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
   
   const [suppliers, setSuppliers] = useState([]);
   const [image_url, setImageUrl] = useState(productToEdit?.image_url || '');
-  const [uploading, setUploading] = useState(false);
-  const [uploadSuccess, setUploadSuccess] = useState(false);
-  const fileInputRef = useRef(null);
+  const [urlInput, setUrlInput] = useState('');
   
   const update = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -35,36 +42,16 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
     supabase.from('suppliers').select('*').order('name').then(({ data }) => setSuppliers(data || []));
   }, []);
 
-  const handleImage = async (e) => {
-    const file = e.target.files[0]; 
-    if (!file) return;
-
-    if (file.size > 3 * 1024 * 1024) {
-      toast.error('La imagen es muy pesada. Máximo 3MB.');
-      return;
-    }
-    
-    setUploading(true);
-    setUploadSuccess(false);
-    const toastId = toast.loading('Subiendo imagen a Supabase...');
-    
-    try { 
-      const url = await storageService.uploadImage(file); 
-      setImageUrl(url); 
-      setUploadSuccess(true);
-      toast.success('Imagen lista', { id: toastId }); 
-    } catch (error) { 
-      console.error(error);
-      toast.error(error.message || 'Error al subir imagen.', { id: toastId }); 
-    } finally { 
-      setUploading(false); 
-    }
+  const handleUrl = () => {
+    const url = cleanImageUrl(urlInput);
+    if (!url) return toast.error('Pega el enlace de Cloudinary (debe empezar con https://)');
+    setImageUrl(url);
+    setUrlInput('');
+    toast.success('Imagen lista');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (uploading) return toast.error('Espera a que la imagen termine de subir');
-    
     try { 
       const { data: catData } = await supabase
         .from('categories')
@@ -147,21 +134,29 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
         </div>
         
         <div style={{ background: '#10141b', padding: '1.5rem', borderRadius: '8px', border: '1px dashed #444', textAlign: 'center' }}>
-          <input type="file" accept="image/*" onChange={handleImage} disabled={uploading} ref={fileInputRef} style={{ display: 'none' }} />
-          
           {!image_url && (
-            <button type="button" onClick={() => fileInputRef.current.click()} disabled={uploading} style={{ background: '#4b576b', color: '#fff', border: '1px solid #444', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fa-solid fa-cloud-arrow-up"></i> {uploading ? 'Subiendo...' : 'Seleccionar Foto'}
-            </button>
+            <>
+              <label style={{ color: '#aab2c0', fontSize: '0.8rem', marginBottom: '8px', display: 'block' }}>URL de la imagen (Cloudinary)</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="url"
+                  placeholder="https://res.cloudinary.com/..."
+                  value={urlInput}
+                  onChange={e => setUrlInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleUrl(); } }}
+                  style={inputStyle}
+                />
+                <button type="button" onClick={handleUrl} style={{ background: '#4b576b', color: '#fff', border: '1px solid #444', padding: '0 16px', borderRadius: '6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  Usar
+                </button>
+              </div>
+            </>
           )}
 
-          {uploading && <p style={{ color: '#c8a874', fontSize: '0.9rem', marginTop: '1rem', fontWeight: 'bold' }}>⏳ Subiendo archivo...</p>}
-          {uploadSuccess && !uploading && <p style={{ color: '#4caf50', fontSize: '0.9rem', marginTop: '1rem', fontWeight: 'bold' }}>✅ ¡Imagen lista!</p>}
-          
           {image_url && (
             <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
               <img src={image_url} alt="preview" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #4caf50' }} />
-              <button type="button" onClick={() => { setImageUrl(''); setUploadSuccess(false); }} style={{ background: 'none', border: 'none', color: '#e5484d', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>Cambiar foto</button>
+              <button type="button" onClick={() => setImageUrl('')} style={{ background: 'none', border: 'none', color: '#e5484d', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline' }}>Cambiar foto</button>
             </div>
           )}
         </div>
@@ -170,8 +165,8 @@ function ProductForm({ productToEdit, onClose, onSuccess }) {
 
         <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
           <button type="button" onClick={onClose} style={{ flex: 1, padding: '1rem', background: 'transparent', border: '1px solid #555', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
-          <button type="submit" disabled={uploading} style={{ flex: 1, padding: '1rem', background: uploading ? '#555' : '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: '4px', cursor: uploading ? 'not-allowed' : 'pointer' }}>
-            {uploading ? 'Espera...' : (isEditing ? 'Guardar Cambios' : 'Guardar Producto')}
+          <button type="submit" style={{ flex: 1, padding: '1rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+            {isEditing ? 'Guardar Cambios' : 'Guardar Producto'}
           </button>
         </div>
       </form>

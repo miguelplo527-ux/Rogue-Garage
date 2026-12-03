@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { galleryService } from '../../services/galleryService';
-import { storageService } from '../../services/storageService';
+
+// Acepta solo URLs https. Si es de Cloudinary, agrega f_auto,q_auto para que pese menos.
+const cleanImageUrl = (raw) => {
+  const url = (raw || '').trim();
+  if (!/^https:\/\/\S+$/i.test(url)) return null;
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !/\/upload\/[a-z]{1,3}_/i.test(url)) {
+    return url.replace('/upload/', '/upload/f_auto,q_auto/');
+  }
+  return url;
+};
 
 const box = { background: '#1d2430', border: '1px solid #4b576b', borderRadius: 10, padding: '1.25rem' };
 const input = { width: '100%', padding: '0.8rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: 6 };
@@ -11,24 +20,23 @@ export default function GalleryPage() {
   const [vehicle, setVehicle] = useState('');
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
+  const [imageUrl, setImageUrl] = useState('');
 
   const load = () => galleryService.getAll().then(setPhotos).catch((e) => { console.error(e); toast.error('No se pudo cargar la galería (¿ejecutaste el SQL?)'); });
   useEffect(() => { load(); }, []);
 
   const upload = async (e) => {
     e.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    if (!file) return toast.error('Elige una foto');
+    const url = cleanImageUrl(imageUrl);
+    if (!url) return toast.error('Pega el enlace de Cloudinary (debe empezar con https://)');
     setBusy(true);
     try {
-      const url = await storageService.uploadImage(file, 'clientes');
       await galleryService.create({ image_url: url, caption: caption.trim(), vehicle: vehicle.trim() });
       toast.success('Foto agregada al carrusel');
-      setVehicle(''); setCaption(''); fileRef.current.value = '';
+      setVehicle(''); setCaption(''); setImageUrl('');
       load();
     } catch (err) {
-      toast.error(err.message || 'No se pudo subir la foto');
+      toast.error(err.message || 'No se pudo agregar la foto');
     } finally {
       setBusy(false);
     }
@@ -45,11 +53,11 @@ export default function GalleryPage() {
       <p style={{ color: '#aab2c0', marginBottom: '1.5rem' }}>Estas fotos aparecen en el carrusel de la página de inicio.</p>
 
       <form onSubmit={upload} style={{ ...box, display: 'grid', gap: '1rem', maxWidth: 560, marginBottom: '2rem' }}>
-        <input ref={fileRef} type="file" accept="image/*" style={input} aria-label="Foto" />
+        <input type="url" placeholder="URL de la foto (Cloudinary: https://res.cloudinary.com/...)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} style={input} aria-label="URL de la foto" />
         <input placeholder="Vehículo (Ej: Toyota TXL)" value={vehicle} onChange={(e) => setVehicle(e.target.value)} style={input} />
         <input placeholder="Descripción corta (opcional)" value={caption} onChange={(e) => setCaption(e.target.value)} style={input} />
         <button type="submit" disabled={busy} style={{ padding: '0.9rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: 6, cursor: 'pointer' }}>
-          {busy ? 'Subiendo...' : 'Agregar foto'}
+          {busy ? 'Guardando...' : 'Agregar foto'}
         </button>
       </form>
 
@@ -62,7 +70,7 @@ export default function GalleryPage() {
             <button onClick={() => remove(p.id)} style={{ marginTop: 8, background: 'none', border: 'none', color: '#ef6b6f', cursor: 'pointer', fontWeight: 600 }}>Quitar</button>
           </div>
         ))}
-        {photos.length === 0 && <p style={{ color: '#aab2c0' }}>Aún no hay fotos. Sube la primera.</p>}
+        {photos.length === 0 && <p style={{ color: '#aab2c0' }}>Aún no hay fotos. Agrega la primera.</p>}
       </div>
     </div>
   );

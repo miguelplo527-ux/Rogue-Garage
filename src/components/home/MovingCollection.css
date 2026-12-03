@@ -2,7 +2,7 @@
 .mc {
   position: relative;
   width: 100%;
-  height: min(62.4vw, 923px);
+  height: min(42vw, 620px);
   overflow: hidden;
   background: transparent;
   color: var(--text);
@@ -14,7 +14,7 @@
 .mc-title {
   position: absolute; left: 6%; top: 5%; z-index: 5; margin: 0;
   font-family: var(--font-display); font-weight: 700; line-height: .9; letter-spacing: 1px;
-  font-size: calc(var(--mc-geo, min(100vw, 1480px)) * .09);
+  font-size: calc(var(--mc-geo, min(100vw, 1480px)) * .065); /* antes: .09 */
   color: var(--accent); pointer-events: none; transition: color .4s ease;
 }
 .mc[data-open='true'] .mc-title { color: var(--accent-ink); }
@@ -87,8 +87,8 @@
 .mc-track.is-list .mc-card { width: 100%; height: auto; aspect-ratio: 4 / 5; scroll-snap-align: center; }
 .mc-track.is-list .mc-img { left: 0; width: 100%; }
 @media (max-width: 767.98px) {
-  .mc { height: 100svh; min-height: 620px; }
-  .mc-title { font-size: calc(var(--mc-geo, 100vw) * .14); }
+  .mc { height: 80svh; min-height: 520px; } /* antes: 100svh y 620px */
+  .mc-title { font-size: calc(var(--mc-geo, 100vw) * .11); } /* antes: .14 */
   .mc-controls { left: 0; right: 0; justify-content: center; bottom: 1.5%; }
   .mc-panel { flex-direction: column; align-items: stretch; gap: 8px; bottom: 2.5%; }
   .mc-panel h3 { font-size: 1.6rem; }
