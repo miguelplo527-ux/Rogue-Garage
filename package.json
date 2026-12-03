@@ -13,6 +13,8 @@
     "@hookform/resolvers": "^5.9.2",
     "@supabase/supabase-js": "^2.119.2",
     "date-fns": "^4.4.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
     "lucide-react": "^1.61.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
