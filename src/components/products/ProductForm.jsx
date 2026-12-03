@@ -17,23 +17,24 @@ const cleanImageUrl = (raw) => {
   return url;
 };
 
-export function ProductForm({ productToEdit, onClose, onSuccess }) {
-  const isEditing = !!productToEdit;
+export function ProductForm({ productToEdit, initialData, onClose, onCancel, onSuccess, onSubmit }) {
+  const targetProduct = productToEdit ?? initialData ?? null;
+  const isEditing = !!targetProduct?.id;
 
   const [form, setForm] = useState({
-    sku: productToEdit?.sku || '',
-    name: productToEdit?.name || '',
-    description: productToEdit?.description || '',
-    sale_price: productToEdit?.sale_price ?? '',
-    cost_price: productToEdit?.cost_price ?? 0,
-    stock: productToEdit?.stock ?? 0,
-    min_stock: productToEdit?.min_stock ?? 3,
-    vehicle_model: productToEdit?.vehicle_model || '',
-    brand: productToEdit?.brand || 'Genérico',
-    category: productToEdit?.category || CATEGORIES[0],
+    sku: targetProduct?.sku || '',
+    name: targetProduct?.name || '',
+    description: targetProduct?.description || '',
+    sale_price: targetProduct?.sale_price ?? '',
+    cost_price: targetProduct?.cost_price ?? 0,
+    stock: targetProduct?.stock ?? 0,
+    min_stock: targetProduct?.min_stock ?? 3,
+    vehicle_model: targetProduct?.vehicle_model || '',
+    brand: targetProduct?.brand || 'Genérico',
+    category: targetProduct?.category || CATEGORIES[0],
   });
 
-  const [image_url, setImageUrl] = useState(productToEdit?.image_url || '');
+  const [image_url, setImageUrl] = useState(targetProduct?.image_url || '');
   const [urlInput, setUrlInput] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -49,8 +50,14 @@ export function ProductForm({ productToEdit, onClose, onSuccess }) {
     return () => clearTimeout(t);
   }, [urlInput]);
 
+  const handleClose = () => {
+    if (typeof onClose === 'function') onClose();
+    if (typeof onCancel === 'function') onCancel();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const { data: catData } = await supabase
@@ -59,8 +66,9 @@ export function ProductForm({ productToEdit, onClose, onSuccess }) {
         .eq('name', form.category)
         .maybeSingle();
 
+      const cleanSku = form.sku.trim();
       const payload = {
-        sku: form.sku.trim(),
+        sku: cleanSku ? cleanSku : null,
         name: form.name.trim(),
         description: form.description.trim(),
         vehicle_model: form.vehicle_model.trim(),
@@ -70,24 +78,31 @@ export function ProductForm({ productToEdit, onClose, onSuccess }) {
         sale_price: Number(form.sale_price) || 0,
         cost_price: Number(form.cost_price) || 0,
         min_stock: Number(form.min_stock) || 0,
-        // El stock inicial al crear siempre arranca en 0; entra por Compras
         stock: isEditing ? Number(form.stock) || 0 : 0,
         image_url,
       };
 
-      if (isEditing) {
-        await productsService.update(productToEdit.id, payload);
+      if (typeof onSubmit === 'function') {
+        await onSubmit(payload);
+      } else if (isEditing) {
+        await productsService.update(targetProduct.id, payload);
         toast.success('Producto actualizado exitosamente');
       } else {
         await productsService.create(payload);
         toast.success('Producto creado con stock inicial 0. Registra su entrada en Compras.');
       }
 
-      onSuccess();
-      onClose();
+      if (typeof onSuccess === 'function') {
+        await onSuccess();
+      }
+      handleClose();
     } catch (err) {
       console.error(err);
-      toast.error('Error al guardar: ' + (err.message || 'Verifica los datos'));
+      const msg =
+        err?.code === '23505'
+          ? 'Ese SKU ya está registrado en otro producto. Usa uno diferente.'
+          : err?.message || 'Verifica los datos';
+      toast.error('Error al guardar: ' + msg);
     } finally {
       setSaving(false);
     }
@@ -191,7 +206,7 @@ export function ProductForm({ productToEdit, onClose, onSuccess }) {
         />
 
         <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-          <button type="button" onClick={onClose} style={{ flex: 1, padding: '0.9rem', background: 'transparent', border: '1px solid #555', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>
+          <button type="button" onClick={handleClose} style={{ flex: 1, padding: '0.9rem', background: 'transparent', border: '1px solid #555', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>
             Cancelar
           </button>
           <button type="submit" disabled={saving} style={{ flex: 1, padding: '0.9rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
@@ -202,3 +217,5 @@ export function ProductForm({ productToEdit, onClose, onSuccess }) {
     </div>
   );
 }
+
+export default ProductForm;
