@@ -2,9 +2,12 @@ import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useProducts } from '../../hooks/useProducts';
 import { productsService } from '../../services/productsService';
-import ProductForm from '../../components/products/ProductForm';
-import ProductList from '../../components/products/ProductList';
+import * as ProductFormModule from '../../components/products/ProductForm';
+import * as ProductListModule from '../../components/products/ProductList';
 import { formatMoney } from '../../utils/formatters';
+
+const ProductForm = ProductFormModule.default || ProductFormModule.ProductForm;
+const ProductList = ProductListModule.default || ProductListModule.ProductList;
 
 async function saveProductRecord(editingId, formData) {
   if (editingId) {
@@ -178,7 +181,6 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Resumen rápido del catálogo */}
       <div
         style={{
           display: 'grid',
@@ -190,7 +192,10 @@ export default function ProductsPage() {
         <div style={{ background: '#1d2430', padding: '1rem 1.2rem', borderRadius: '8px', border: '1px solid #364152' }}>
           <div style={{ color: '#aab2c0', fontSize: '0.8rem' }}>Total productos</div>
           <div style={{ color: '#fff', fontSize: '1.45rem', fontWeight: 'bold', marginTop: '0.25rem' }}>
-            {stats.total} <span style={{ fontSize: '0.8rem', color: '#8fa1b5', fontWeight: 'normal' }}>({stats.active} activos)</span>
+            {stats.total}{' '}
+            <span style={{ fontSize: '0.8rem', color: '#8fa1b5', fontWeight: 'normal' }}>
+              ({stats.active} activos)
+            </span>
           </div>
         </div>
 
@@ -216,7 +221,6 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Formulario + Listado */}
       <div
         style={{
           display: 'grid',
@@ -229,12 +233,16 @@ export default function ProductsPage() {
           <h2 style={{ color: '#fff', marginTop: 0, marginBottom: '1rem', fontSize: '1.2rem' }}>
             {editingProduct ? `Editando: ${editingProduct.name || 'Producto'}` : 'Registrar nuevo producto'}
           </h2>
-          <ProductForm
-            key={editingProduct?.id ? `edit-${editingProduct.id}` : `new-${formKey}`}
-            initialData={editingProduct}
-            onSubmit={handleSave}
-            saving={saving}
-          />
+          {ProductForm ? (
+            <ProductForm
+              key={editingProduct?.id ? `edit-${editingProduct.id}` : `new-${formKey}`}
+              initialData={editingProduct}
+              onSubmit={handleSave}
+              saving={saving}
+            />
+          ) : (
+            <p style={{ color: '#f06464' }}>No se encontró el componente ProductForm.</p>
+          )}
         </div>
 
         <div style={{ background: '#1d2430', padding: '1.75rem', borderRadius: '10px', border: '1px solid #4b576b' }}>
@@ -295,13 +303,15 @@ export default function ProductsPage() {
             <p style={{ color: '#aab2c0', margin: '1rem 0 0 0' }}>
               No hay productos que coincidan con el filtro actual.
             </p>
-          ) : (
+          ) : ProductList ? (
             <ProductList
               products={filteredProducts}
               onEdit={(prod) => setEditingProduct(prod)}
               onDelete={handleDelete}
               deletingId={deletingId}
             />
+          ) : (
+            <p style={{ color: '#f06464' }}>No se encontró el componente ProductList.</p>
           )}
         </div>
       </div>
