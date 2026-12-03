@@ -1,0 +1,101 @@
+/* Colección en movimiento: estilos con el alcance de esta sección (.mc) */
+.mc {
+  position: relative;
+  width: 100%;
+  height: min(62.4vw, 923px);
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mc:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+.mc-title {
+  position: absolute; left: 6%; top: 5%; z-index: 5; margin: 0;
+  font-family: var(--font-display); font-weight: 700; line-height: .9; letter-spacing: 1px;
+  font-size: calc(var(--mc-geo, min(100vw, 1480px)) * .09);
+  color: var(--accent); pointer-events: none; transition: color .4s ease;
+}
+.mc[data-open='true'] .mc-title { color: var(--accent-ink); }
+
+/* Pista horizontal (desktop) */
+.mc-track {
+  position: absolute; left: 0; top: 31%; height: 47%;
+  display: flex; gap: var(--mc-gap, 3vw); width: max-content;
+  touch-action: pan-y; cursor: grab; will-change: transform;
+}
+.mc-track.is-dragging { cursor: grabbing; }
+
+.mc-card {
+  position: relative; flex: 0 0 auto; width: var(--mc-cw, 22vw); height: 100%;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: inherit;
+  will-change: transform;
+}
+.mc-card:focus-visible { outline: none; }
+.mc-card:focus-visible .mc-mask { outline: 2px solid var(--accent); outline-offset: 4px; }
+.mc-mask {
+  position: absolute; inset: 0; display: block; overflow: hidden;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--bg-deep);
+}
+.mc-img { position: absolute; top: 0; left: -50%; width: 200%; max-width: none; height: 100%; object-fit: cover; will-change: transform; pointer-events: none; }
+.mc-name {
+  position: absolute; left: 2px; right: 0; top: calc(100% + 14px);
+  font-size: 1.05rem; font-weight: 600; letter-spacing: .2px; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Imagen expandida y velo de marca */
+.mc-clone { position: absolute; z-index: 6; display: none; overflow: hidden; border-radius: 10px; pointer-events: none; background: var(--bg-deep); }
+.mc-clone img { position: absolute; top: 0; height: 100%; max-width: none; object-fit: cover; will-change: transform; }
+.mc-veil { position: absolute; inset: 0; z-index: 4; background: var(--accent); transform: translate3d(101%, 0, 0); pointer-events: none; will-change: transform; }
+
+/* Detalle sobre el velo */
+.mc-panel {
+  position: absolute; z-index: 7; left: 7.5%; right: 7.5%; bottom: 3.5%;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+  color: var(--accent-ink); opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s;
+}
+.mc-panel.is-visible { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+.mc-panel h3 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); line-height: 1; }
+.mc-panel p { margin-top: 4px; font-size: 1.05rem; font-weight: 500; }
+.mc-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.mc-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px;
+  border-radius: 6px; font-size: 1rem; font-weight: 700; text-decoration: none; cursor: pointer;
+  border: 2px solid var(--accent-ink); font-family: var(--font-body);
+}
+.mc-btn-solid { background: var(--accent-ink); color: var(--accent); }
+.mc-btn-line { background: transparent; color: var(--accent-ink); }
+.mc-btn:focus-visible { outline: 3px solid var(--bg); outline-offset: 3px; }
+
+/* Botones anterior / siguiente */
+.mc-controls { position: absolute; z-index: 3; right: 6%; bottom: 4%; display: flex; gap: 10px; }
+.mc-ctl {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-size: 1rem; cursor: pointer;
+}
+.mc-ctl:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Móvil: lista vertical */
+.mc-track.is-list {
+  left: 6%; right: 6%; top: 23%; bottom: 9%; height: auto; width: auto;
+  flex-direction: column; gap: calc(var(--mc-w, 100vw) * .15);
+  overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity;
+  touch-action: pan-y; cursor: auto; padding-bottom: 44px; will-change: auto; transform: none !important;
+}
+.mc-track.is-list .mc-card { width: 100%; height: auto; aspect-ratio: 4 / 5; scroll-snap-align: center; }
+.mc-track.is-list .mc-img { left: 0; width: 100%; }
+@media (max-width: 767.98px) {
+  .mc { height: 100svh; min-height: 620px; }
+  .mc-title { font-size: calc(var(--mc-geo, 100vw) * .14); }
+  .mc-controls { left: 0; right: 0; justify-content: center; bottom: 1.5%; }
+  .mc-panel { flex-direction: column; align-items: stretch; gap: 8px; bottom: 2.5%; }
+  .mc-panel h3 { font-size: 1.6rem; }
+  .mc-panel p { font-size: .95rem; margin-top: 2px; }
+  .mc-actions { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .mc-btn { flex: 1; padding: 0 10px; font-size: .95rem; line-height: 1.1; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-title, .mc-panel { transition: none !important; }
+}
