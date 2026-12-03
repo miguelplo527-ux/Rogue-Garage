@@ -56,7 +56,7 @@ export default function PurchasesPage() {
     }
   }, [activeTab]);
 
-  // Al elegir un producto, precarga su costo actual si existe
+  // Al elegir un producto, precarga su costo actual de proveedor si existe
   const handleSelectProduct = (productId) => {
     setSelectedProduct(productId);
     const found = products.find((p) => String(p.id) === String(productId));
@@ -91,7 +91,7 @@ export default function PurchasesPage() {
     if (!selectedProduct) return toast.error('Selecciona un producto');
     if (!qtyNum || qtyNum <= 0) return toast.error('Ingresa una cantidad válida');
     if (unitCost === '' || Number.isNaN(costNum) || costNum < 0) {
-      return toast.error('Ingresa un costo unitario válido');
+      return toast.error('Ingresa un costo por unidad (proveedor) válido');
     }
 
     const prod = products.find((p) => String(p.id) === String(selectedProduct));
@@ -125,7 +125,6 @@ export default function PurchasesPage() {
   const handlePurchase = async (e) => {
     e.preventDefault();
 
-    // Si el usuario llenó un producto pero no dio clic en "+ Agregar a la orden", lo toma automáticamente
     let finalItems = [...items];
     if (finalItems.length === 0 && selectedProduct && quantity && unitCost !== '') {
       const prod = products.find((p) => String(p.id) === String(selectedProduct));
@@ -183,7 +182,6 @@ export default function PurchasesPage() {
     }
   };
 
-  // Totales y exportación del historial
   const totalHistorial = history.reduce((acc, item) => acc + Number(item.total || 0), 0);
 
   const handleExportPDF = () => {
@@ -191,7 +189,7 @@ export default function PurchasesPage() {
       title: 'Historial de Compras y Entrada de Mercancía',
       subtitle: 'ROGUE GARAGE — CONTROL OPERATIVO',
       filename: `historial-compras-${new Date().toISOString().slice(0, 10)}`,
-      columns: ['Fecha y Hora', 'Producto', 'Proveedor', 'Cant.', 'Costo Unit.', 'Total', 'Registrado por'],
+      columns: ['Fecha y Hora', 'Producto', 'Proveedor', 'Cant.', 'Costo Proveedor Unit.', 'Total', 'Registrado por'],
       rows: history.map((p) => [
         formatDate(p.date),
         p.products?.name || 'Producto eliminado',
@@ -208,7 +206,7 @@ export default function PurchasesPage() {
   const handleExportCSV = () => {
     exportToCSV(
       `historial-compras-${new Date().toISOString().slice(0, 10)}`,
-      ['Fecha y Hora', 'Producto', 'Proveedor', 'Cantidad', 'Costo Unitario', 'Total', 'Registrado por'],
+      ['Fecha y Hora', 'Producto', 'Proveedor', 'Cantidad', 'Costo Proveedor Unitario', 'Total', 'Registrado por'],
       history.map((p) => [
         formatDate(p.date),
         p.products?.name || 'Producto eliminado',
@@ -222,6 +220,10 @@ export default function PurchasesPage() {
   };
 
   const selectedProductData = products.find((p) => String(p.id) === String(selectedProduct));
+  const draftSubtotal =
+    items.length === 0 && selectedProduct && quantity && unitCost !== ''
+      ? Number(quantity || 0) * Number(unitCost || 0)
+      : totalOrder;
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
@@ -343,11 +345,13 @@ export default function PurchasesPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ color: '#aab2c0', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>Costo por unidad</label>
+                  <label style={{ color: '#aab2c0', fontSize: '0.9rem', display: 'block', marginBottom: '0.5rem' }}>
+                    Costo por unidad (lo que pagas al proveedor)
+                  </label>
                   <input
                     type="number"
                     min="0"
-                    placeholder="Ej: 45000"
+                    placeholder="Ej: 45000 (costo proveedor)"
                     value={unitCost}
                     onChange={(e) => setUnitCost(e.target.value)}
                     style={{ width: '100%', padding: '0.9rem', background: '#10141b', border: '1px solid #4b576b', color: '#fff', borderRadius: '6px', boxSizing: 'border-box' }}
@@ -368,7 +372,7 @@ export default function PurchasesPage() {
                 disabled={loading}
                 style={{ padding: '1rem', background: '#c8a874', color: '#1a1408', fontWeight: 'bold', border: 'none', borderRadius: '6px', cursor: 'pointer', marginTop: '0.5rem' }}
               >
-                {loading ? 'Registrando...' : `Confirmar Compra (${formatMoney(totalOrder || (Number(quantity || 0) * Number(unitCost || 0)))})`}
+                {loading ? 'Registrando...' : `Confirmar Compra (${formatMoney(draftSubtotal)})`}
               </button>
             </form>
           </div>
@@ -389,7 +393,7 @@ export default function PurchasesPage() {
                     <div>
                       <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.9rem' }}>{item.name}</div>
                       <div style={{ color: '#aab2c0', fontSize: '0.8rem' }}>
-                        {item.quantity} unds × {formatMoney(item.unit_cost)}
+                        {item.quantity} unds × {formatMoney(item.unit_cost)} (costo proveedor)
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -406,7 +410,7 @@ export default function PurchasesPage() {
                 ))}
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#fff', borderTop: '1px solid #4b576b', paddingTop: '1rem', marginTop: '0.5rem', fontWeight: 'bold', fontSize: '1.1rem' }}>
-                  <span>Total Compra:</span>
+                  <span>Total Compra (a pagar a proveedor):</span>
                   <span style={{ color: '#c8a874' }}>{formatMoney(totalOrder)}</span>
                 </div>
               </div>
@@ -414,11 +418,11 @@ export default function PurchasesPage() {
               <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 <h3 style={{ color: '#fff', margin: 0 }}>{selectedProductData.name}</h3>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#aab2c0' }}>
-                  <span>Costo actual:</span>
+                  <span>Costo proveedor (actual):</span>
                   <span>{formatMoney(selectedProductData.cost_price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#aab2c0' }}>
-                  <span>Precio venta:</span>
+                  <span>Precio al público (venta):</span>
                   <span style={{ color: '#c8a874' }}>{formatMoney(selectedProductData.sale_price)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#fff', borderTop: '1px solid #333', paddingTop: '1rem', fontWeight: 'bold' }}>
@@ -468,7 +472,7 @@ export default function PurchasesPage() {
                   <th style={{ padding: '1rem' }}>Producto</th>
                   <th style={{ padding: '1rem' }}>Proveedor</th>
                   <th style={{ padding: '1rem' }}>Cant.</th>
-                  <th style={{ padding: '1rem' }}>Costo Unit.</th>
+                  <th style={{ padding: '1rem' }}>Costo Proveedor Unit.</th>
                   <th style={{ padding: '1rem' }}>Total</th>
                   <th style={{ padding: '1rem' }}>Registrado por</th>
                 </tr>
