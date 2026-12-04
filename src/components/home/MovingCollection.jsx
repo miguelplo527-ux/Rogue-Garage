@@ -5,10 +5,6 @@ import './MovingCollection.css';
 
 /* =====================================================================
    Colección en movimiento (arrastrar + inercia + expandir).
-   - Desktop (>= 768px): pista horizontal con arrastre, inercia, parallax y bucle infinito.
-   - Móvil (< 768px): lista vertical con scroll nativo.
-   Un solo reloj de animación (requestAnimationFrame) que se pausa si la sección
-   no está visible o la pestaña está oculta.
    ===================================================================== */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -260,8 +256,7 @@ export default function MovingCollection({ items }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, mobile]);
 
-  // Avance automático: una tarjeta cada 2,5 s (se detiene al arrastrar, al abrir una imagen,
-  // al navegar con teclado, si la sección no se ve o si el usuario prefiere menos movimiento)
+  // ✅ Avance automático: una tarjeta cada 7 segundos (7000 ms)
   useEffect(() => {
     const id = setInterval(() => {
       const s = S.current;
@@ -270,7 +265,7 @@ export default function MovingCollection({ items }) {
       if (rootRef.current?.contains(a) && a.matches?.(':focus-visible')) return;
       s.target += s.cardW + s.gap;
       kick();
-    }, 2500);
+    }, 7000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -314,7 +309,7 @@ export default function MovingCollection({ items }) {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onUp);
-    if (s.moved < 3 && s.stopped) { s.velocity = 0; s.target = s.offset; } // un toque frena la inercia
+    if (s.moved < 3 && s.stopped) { s.velocity = 0; s.target = s.offset; }
     kick();
   }
   const onPointerDown = (e) => {

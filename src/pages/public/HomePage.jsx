@@ -8,7 +8,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { CATEGORIES, CATEGORY_ICONS } from '../../utils/constants';
 import { useFrequentModels } from '../../hooks/useFrequentModels';
 import MovingCollection from '../../components/home/MovingCollection';
-import TidalLens from '../../components/home/TidalLens'; // ✅ La lupa
+import TidalLens from '../../components/home/TidalLens';
 import { useCollectionItems } from '../../hooks/useCollectionItems';
 
 export default function HomePage() {
@@ -76,10 +76,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ✅ SECCIÓN DE LA COLECCIÓN (Ahora está sola y más pequeña) */}
+      {/* ✅ SECCIÓN DE LA COLECCIÓN (Ahora ocupa todo el ancho de la pantalla) */}
       <section className="section" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
-        <div className="container" style={{ display: 'flex', justifyContent: 'center' }}>
-          <div style={{ width: '100%', maxWidth: '600px' }}>
+        <div className="container" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+          <div style={{ width: '100%' }}>
             <MovingCollection items={collection} />
           </div>
         </div>
