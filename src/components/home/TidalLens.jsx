@@ -59,7 +59,6 @@ void main() {
   float ang = atan(d.y, d.x);
   float t = uTime * uRipple;
 
-  // borde orgánico + deformación por velocidad del puntero
   float wob = 0.035 * sin(ang * 3.0 + t * 0.9)
             + 0.022 * sin(ang * 5.0 - t * 1.3)
             + 0.012 * sin(ang * 8.0 + t * 1.9);
@@ -72,7 +71,6 @@ void main() {
   float aa = 1.5 / uRadius;
   float inside = 1.0 - smoothstep(-aa, aa, sd);
 
-  // distorsión del muestreo cerca del borde
   float kIn = smoothstep(-0.38, 0.0, sd);
   float kOut = 1.0 - smoothstep(0.0, 0.3, sd);
   float band = exp(-pow(sd / 0.07, 2.0));
@@ -81,14 +79,12 @@ void main() {
   vec2 offIn = (-n * kIn * kIn * 0.16 * uRadius + n * ripple * band * 3.0) / uRes;
   vec2 offOut = (n * kOut * kOut * 0.05 * uRadius) / uRes;
 
-  // separación RGB en el borde
   vec2 oSplit = n * (0.02 * uRadius * band) / uRes;
 
   vec3 colA = splitAfter(vUv + offIn, oSplit);
   vec3 colB = splitBefore(vUv + offOut, oSplit);
   vec3 col = mix(colB, colA, inside);
 
-  // brillos de cristal en movimiento
   float hAng = t * 0.35 + 0.9;
   float h1 = pow(max(0.0, cos(ang - hAng)), 22.0);
   float h2 = pow(max(0.0, cos(ang - hAng - 3.14159)), 40.0) * 0.5;
@@ -105,7 +101,16 @@ export default function TidalLens() {
   const [diameter, setDiameter] = useState(55);
   const [locked, setLocked] = useState(false);
 
-  const imgs = useMemo(() => getLensImages(), []);
+  // ✅ MODIFICACIÓN: Jalamos la imagen guardada desde el admin
+  const imgs = useMemo(() => {
+    const defaultImgs = getLensImages();
+    const customHero = localStorage.getItem('rg_hero_car_image');
+    if (customHero) {
+      return { before: defaultImgs.before, after: customHero };
+    }
+    return defaultImgs;
+  }, []);
+
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const modeRef = useRef('gl');
@@ -117,7 +122,6 @@ export default function TidalLens() {
     ready: false, sizeB: [4, 3], sizeA: [4, 3],
   });
 
-  // Respaldo sin WebGL: círculo CSS con la imagen "después"
   const syncCss = useCallback(() => {
     const st = stageRef.current;
     if (!st || modeRef.current !== 'css') return;
@@ -154,7 +158,6 @@ export default function TidalLens() {
     return () => ro.disconnect();
   }, [mode, syncCss]);
 
-  // Motor WebGL
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
@@ -274,7 +277,6 @@ export default function TidalLens() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    // Un solo reloj, se pausa si la sección no se ve o la pestaña está oculta
     let raf = 0;
     let last = 0;
     let running = false;
@@ -334,7 +336,6 @@ export default function TidalLens() {
     };
   }, [imgs]);
 
-  // ----- Entradas: mouse, touch, teclado -----
   const setNorm = (nx, ny) => {
     const s = S.current;
     s.tx = clamp(nx, 0, 1);
@@ -365,7 +366,6 @@ export default function TidalLens() {
   const onPointerEnd = () => { S.current.down = false; };
   const onKeyDown = (e) => {
     const s = S.current;
-    // F o Enter: fija o suelta la posición del lente
     if (e.key === 'f' || e.key === 'F' || e.key === 'Enter') {
       e.preventDefault();
       setLocked((v) => !v);
@@ -429,7 +429,7 @@ export default function TidalLens() {
         </button>
       </div>
       <p id="tl-help" className="tl-hint">
-        Mueve el lente para ver la Toyota TXL con Rogue Garage. Con teclado usa las flechas y la tecla F para fijar o soltar la posición.
+        Mueve el lente para ver los detalles de la camioneta. Usa las flechas del teclado y la tecla F para fijar o soltar la posición.
       </p>
     </div>
   );

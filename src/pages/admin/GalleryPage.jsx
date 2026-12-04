@@ -47,6 +47,12 @@ export default function GalleryPage() {
     try { await galleryService.remove(id); toast.success('Foto eliminada'); load(); } catch { toast.error('No se pudo eliminar'); }
   };
 
+  // ✅ NUEVA FUNCIÓN PARA GUARDAR LA IMAGEN DEL CARRO
+  const setAsHeroImage = (url) => {
+    localStorage.setItem('rg_hero_car_image', url);
+    toast.success('¡Imagen del carro en el Inicio actualizada!');
+  };
+
   return (
     <div>
       <h1 style={{ color: '#fff', marginBottom: '0.5rem' }}>Galería de clientes</h1>
@@ -70,7 +76,17 @@ export default function GalleryPage() {
             <img src={p.image_url} alt={p.caption || 'Foto de cliente'} style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 6 }} />
             <p style={{ color: '#fff', margin: '0.5rem 0 0', fontWeight: 600 }}>{p.vehicle || 'Sin título'}</p>
             <p style={{ color: '#aab2c0', fontSize: '0.85rem' }}>{p.caption}</p>
-            <button onClick={() => remove(p.id)} style={{ marginTop: 8, background: 'none', border: 'none', color: '#ef6b6f', cursor: 'pointer', fontWeight: 600 }}>Quitar</button>
+            
+            {/* ✅ NUEVO BOTÓN PARA ELEGIR EL CARRO DEL INICIO */}
+            <button 
+              onClick={() => setAsHeroImage(p.image_url)} 
+              style={{ marginTop: 8, background: '#c8a874', border: 'none', padding: '6px 10px', borderRadius: '4px', color: '#1a1408', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.8rem', width: '100%', marginBottom: '4px' }}>
+              Usar como Carro del Inicio
+            </button>
+
+            <button onClick={() => remove(p.id)} style={{ background: 'none', border: 'none', color: '#ef6b6f', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
+              Quitar
+            </button>
           </div>
         ))}
         {photos.length === 0 && <p style={{ color: '#aab2c0' }}>Aún no hay fotos. Agrega la primera.</p>}

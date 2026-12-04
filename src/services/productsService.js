@@ -43,6 +43,19 @@ async function getAllProducts() {
   return data || [];
 }
 
+// ✅ NUEVA FUNCIÓN AGREGADA AQUÍ
+async function getProductById(id) {
+  if (!id) throw new Error('Falta el ID del producto');
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
 async function createProductItem(productData) {
   const payload = sanitizeProductData(productData);
   const { data, error } = await supabase
@@ -95,6 +108,7 @@ async function deleteProductItem(id) {
 export const productsService = {
   getAll: getAllProducts,
   getProducts: getAllProducts,
+  getById: getProductById, // ✅ NUEVA CONEXIÓN AGREGADA AQUÍ
   create: createProductItem,
   createProduct: createProductItem,
   update: updateProductItem,

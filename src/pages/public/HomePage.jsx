@@ -8,6 +8,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { CATEGORIES, CATEGORY_ICONS } from '../../utils/constants';
 import { useFrequentModels } from '../../hooks/useFrequentModels';
 import MovingCollection from '../../components/home/MovingCollection';
+import TidalLens from '../../components/home/TidalLens'; // ✅ Importamos la lupa
 import { useCollectionItems } from '../../hooks/useCollectionItems';
 
 export default function HomePage() {
@@ -66,7 +67,22 @@ export default function HomePage() {
         </div>
       </section>
 
-      <MovingCollection items={collection} />
+      {/* ✅ NUEVA SECCIÓN: Colección y Lupa lado a lado */}
+      <section className="section" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
+        <div className="container" style={{ 
+          display: 'grid', 
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
+          gap: '2rem', 
+          alignItems: 'center' 
+        }}>
+          <div style={{ maxWidth: '500px', margin: '0 auto', width: '100%' }}>
+            <MovingCollection items={collection} />
+          </div>
+          <div style={{ maxWidth: '600px', margin: '0 auto', width: '100%' }}>
+            <TidalLens />
+          </div>
+        </div>
+      </section>
 
       <section className="section">
         <div className="container">
