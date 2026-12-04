@@ -1,10 +1,18 @@
 import { useMemo, useState } from 'react';
+import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
 import { useProducts } from '../../hooks/useProducts';
 import { productsService } from '../../services/productsService';
 import { ProductForm } from '../../components/products/ProductForm';
 import { ProductList } from '../../components/products/ProductList';
 import { formatMoney } from '../../utils/formatters';
+
+const swalDark = Swal.mixin({
+  background: '#1d2430',
+  color: '#f8fafc',
+  confirmButtonColor: '#c8a874',
+  cancelButtonColor: '#364152',
+});
 
 function normalizeProductPayload(formData) {
   const cleanSku = typeof formData?.sku === 'string' ? formData.sku.trim() : '';
@@ -109,6 +117,13 @@ export default function ProductsPage() {
         }
         await updateFn.call(productsService, editingProduct.id, payload);
         toast.success('Producto actualizado exitosamente');
+        await swalDark.fire({
+          icon: 'success',
+          title: 'Producto actualizado',
+          text: `"${payload.name || 'El producto'}" se guardó correctamente.`,
+          timer: 1600,
+          showConfirmButton: false,
+        });
       } else {
         const createFn = productsService?.create || productsService?.createProduct;
         if (typeof createFn !== 'function') {
@@ -116,6 +131,13 @@ export default function ProductsPage() {
         }
         await createFn.call(productsService, payload);
         toast.success('Producto creado con stock inicial 0. Registra su entrada en Compras.');
+        await swalDark.fire({
+          icon: 'success',
+          title: 'Producto creado',
+          text: 'Se creó con stock inicial 0. Registra su entrada en Compras.',
+          timer: 1800,
+          showConfirmButton: false,
+        });
       }
 
       closeForm();
@@ -127,6 +149,11 @@ export default function ProductsPage() {
           ? 'Ese SKU ya existe en otro producto. Usa un SKU único o déjalo vacío.'
           : error?.message || 'No se pudo guardar el producto';
       toast.error(message);
+      await swalDark.fire({
+        icon: 'error',
+        title: 'No se pudo guardar',
+        text: message,
+      });
     } finally {
       setSaving(false);
     }
@@ -134,10 +161,18 @@ export default function ProductsPage() {
 
   const handleDelete = async (product) => {
     if (!product?.id || deletingId) return;
-    const confirmed = window.confirm(
-      `¿Eliminar "${product.name || 'este producto'}" del catálogo?`
-    );
-    if (!confirmed) return;
+
+    const confirmResult = await swalDark.fire({
+      icon: 'warning',
+      title: '¿Eliminar producto?',
+      text: `¿Deseas eliminar "${product.name || 'este producto'}" del catálogo?`,
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#e5484d',
+    });
+
+    if (!confirmResult.isConfirmed) return;
 
     setDeletingId(product.id);
     try {
@@ -146,15 +181,78 @@ export default function ProductsPage() {
       if (typeof deleteFn !== 'function') {
         throw new Error('No se encontró el método de eliminación en productsService');
       }
+
       await deleteFn.call(productsService, product.id);
       if (editingProduct?.id === product.id) {
         closeForm();
       }
-      toast.success('Producto eliminado');
       await refreshList();
+      toast.success('Producto eliminado');
+      await swalDark.fire({
+        icon: 'success',
+        title: 'Producto eliminado',
+        text: `"${product.name || 'El producto'}" fue eliminado del catálogo.`,
+        timer: 1600,
+        showConfirmButton: false,
+      });
     } catch (error) {
       console.error(error);
-      toast.error(error?.message || 'No se pudo eliminar el producto');
+      const isPurchaseFkError =
+        error?.code === '23503' ||
+        String(error?.message || '').includes('purchases_product_id_fkey');
+
+      if (isPurchaseFkError) {
+        const fkAction = await swalDark.fire({
+          icon: 'info',
+          title: 'Producto con historial de compras',
+          text: 'Este producto tiene compras asociadas. Puedes desactivarlo para ocultarlo o borrar primero sus compras y luego el producto.',
+          showDenyButton: true,
+          showCancelButton: true,
+          confirmButtonText: 'Desactivar producto',
+          denyButtonText: 'Borrar compras y producto',
+          cancelButtonText: 'Cancelar',
+          denyButtonColor: '#e5484d',
+        });
+
+        if (fkAction.isConfirmed) {
+          const updateFn = productsService?.update || productsService?.updateProduct;
+          await updateFn.call(productsService, product.id, { is_active: false });
+          if (editingProduct?.id === product.id) {
+            closeForm();
+          }
+          await refreshList();
+          await swalDark.fire({
+            icon: 'success',
+            title: 'Producto desactivado',
+            text: 'Se conservó el historial de compras y se marcó como inactivo.',
+          });
+          return;
+        }
+
+        if (fkAction.isDenied) {
+          await productsService.delete(product.id, { deleteRelatedPurchases: true });
+          if (editingProduct?.id === product.id) {
+            closeForm();
+          }
+          await refreshList();
+          await swalDark.fire({
+            icon: 'success',
+            title: 'Eliminado',
+            text: 'Se eliminaron las compras vinculadas y el producto.',
+          });
+          return;
+        }
+
+        return;
+      }
+
+      const errMsg = error?.message || 'No se pudo eliminar el producto';
+      toast.error(errMsg);
+      await swalDark.fire({
+        icon: 'error',
+        title: 'Error al eliminar',
+        text: errMsg,
+      });
     } finally {
       setDeletingId(null);
     }
@@ -309,9 +407,31 @@ export default function ProductsPage() {
         {loading ? (
           <p style={{ color: '#aab2c0' }}>Cargando productos...</p>
         ) : filteredProducts.length === 0 ? (
-          <p style={{ color: '#aab2c0', margin: '1rem 0 0 0' }}>
-            No hay productos que coincidan con el filtro actual.
-          </p>
+          <div style={{ margin: '1rem 0 0 0' }}>
+            <p style={{ color: '#aab2c0', margin: '0 0 0.75rem 0' }}>
+              No hay productos que coincidan con el filtro actual.
+            </p>
+            {(search || stockFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setStockFilter('all');
+                }}
+                style={{
+                  padding: '6px 12px',
+                  background: '#10141b',
+                  color: '#c8a874',
+                  border: '1px solid #4b576b',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '0.82rem',
+                }}
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
         ) : (
           <ProductList
             products={filteredProducts}

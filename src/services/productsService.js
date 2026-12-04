@@ -36,6 +36,7 @@ async function getAllProducts() {
   const { data, error } = await supabase
     .from('products')
     .select('*')
+    .or('is_active.is.null,is_active.eq.true')
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -68,11 +69,23 @@ async function updateProductItem(id, productData) {
   return data;
 }
 
+async function deletePurchasesByProductId(productId) {
+  if (!productId) throw new Error('Falta el ID del producto para limpiar compras');
+  const { error } = await supabase
+    .from('purchases')
+    .delete()
+    .eq('product_id', productId);
+
+  if (error) throw error;
+  return true;
+}
+
 async function deleteProductItem(id) {
   if (!id) throw new Error('Falta el ID del producto para eliminar');
+
   const { error } = await supabase
     .from('products')
-    .delete()
+    .update({ is_active: false })
     .eq('id', id);
 
   if (error) throw error;
@@ -86,6 +99,7 @@ export const productsService = {
   createProduct: createProductItem,
   update: updateProductItem,
   updateProduct: updateProductItem,
+  deletePurchasesByProductId,
   remove: deleteProductItem,
   delete: deleteProductItem,
   deleteProduct: deleteProductItem,
