@@ -24,9 +24,10 @@ export default function ProductDetailPage() {
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
-    setLoading(true);
-    productsService.getById(id).then(setProduct).catch(console.error).finally(() => setLoading(false));
-  }, [id]);
+  setLoading(true);
+  // Cambia "getById" por el nombre real de tu función (ej. getProduct, getProductById, fetchProduct, etc.)
+  productsService.getProduct(id).then(setProduct).catch(console.error).finally(() => setLoading(false));
+}, [id]);
 
   if (loading) return <StoreLayout floating={false}><p className="loader">Cargando producto...</p></StoreLayout>;
   if (!product) {

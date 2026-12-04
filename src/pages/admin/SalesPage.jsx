@@ -4,7 +4,6 @@ import { useProducts } from '../../hooks/useProducts';
 import { supabase } from '../../services/supabaseClient';
 import { formatMoney, formatDate } from '../../utils/formatters';
 import { exportToCSV, exportTableToPDF } from '../../utils/reportExporter';
-import NotificationBell from '../../components/common/NotificationBell';
 
 export default function SalesPage() {
   const { products, reload } = useProducts();
