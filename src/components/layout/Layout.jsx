@@ -1,6 +1,7 @@
 ﻿import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
-import HelpButton from '../common/HelpButton'; // <-- Importar
+import HelpButton from '../common/HelpButton';
+import AdminNotifications from '../admin/AdminNotifications';   // ← NUEVA
 import './admin.css';
 
 export default function Layout() {
@@ -10,7 +11,8 @@ export default function Layout() {
       <main className="admin-main">
         <Outlet />
       </main>
-      <HelpButton /> {/* <-- Agregar aquí */}
+      <HelpButton />
+      <AdminNotifications />                                     {/* ← NUEVA */}
     </div>
   );
 }

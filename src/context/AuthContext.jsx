@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { authService } from '../services/authService';
+import { useSessionTimeout, markSession, clearSessionClock } from '../hooks/useSessionTimeout';
 
 const AuthContext = createContext();
 
@@ -12,6 +13,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     // 1. Revisar si ya hay una sesión activa
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) markSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         loadProfile(session.user.id);
@@ -22,6 +24,8 @@ export function AuthProvider({ children }) {
 
     // 2. Escuchar cambios en la autenticación
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'SIGNED_OUT') clearSessionClock();
+      if (session) markSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         loadProfile(session.user.id);
@@ -61,8 +65,12 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    clearSessionClock();
     await supabase.auth.signOut();
   }
+
+  // Cierra la sesión a los 30 min sin actividad o a los 120 min de haber iniciado
+  useSessionTimeout(user, logout);
 
   const isAdmin = profile?.role === 'admin';
 

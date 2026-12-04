@@ -5,6 +5,7 @@ import Logo from './Logo';
 import { ROUTES } from '../../config/routes';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
+import NewArrivalsBell from '../common/NewArrivalsBell';
 
 const linkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
 
@@ -75,6 +76,8 @@ export default function Navbar() {
 
           {user && (
             <div className="nav-end">
+              <NewArrivalsBell />
+
               <NavLink
                 to={ROUTES.CART}
                 className={(s) => `${linkClass(s)} cart-link`}
