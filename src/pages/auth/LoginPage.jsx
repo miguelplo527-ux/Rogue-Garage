@@ -30,13 +30,15 @@ export default function LoginPage({ initialMode = 'login' }) {
   const [otp, setOtp] = useState(null); // { email, type: 'email' | 'signup' }
   const [dest, setDest] = useState(null);
 
-  // Redirige cuando la sesión ya está disponible (evita carreras con rutas protegidas)
+  // Redirige cuando la sesión ya está disponible
   useEffect(() => {
-    if (user && !otp && (dest || !submitting)) navigate(dest || from || ROUTES.CATALOG, { replace: true });
+    // ✅ CORREGIDO: Ahora usa ROUTES.HOME por defecto
+    if (user && !otp && (dest || !submitting)) navigate(dest || from || ROUTES.HOME, { replace: true });
   }, [user, otp, dest, submitting, from, navigate]);
 
   // Los clientes siempre van a la tienda; solo el rol admin entra al panel.
-  const destinationFor = (profile) => (profile?.role === 'admin' ? ROUTES.ADMIN.DASHBOARD : from || ROUTES.CATALOG);
+  // ✅ CORREGIDO: Ahora usa ROUTES.HOME por defecto en lugar del catálogo
+  const destinationFor = (profile) => (profile?.role === 'admin' ? ROUTES.ADMIN.DASHBOARD : from || ROUTES.HOME);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -46,9 +48,8 @@ export default function LoginPage({ initialMode = 'login' }) {
       if (mode === 'login') {
         const { user: u } = await login(mail, password);
         const profile = await authService.getProfile(u.id).catch(() => null);
-        // Los administradores entran solo con su contraseña (sus correos internos no reciben códigos).
+        
         if (ENV.LOGIN_CODE_REQUIRED && profile?.role !== 'admin') {
-          // Cliente con contraseña correcta → se exige también el código enviado al correo
           await authService.logout();
           await authService.sendLoginCode(mail);
           setOtp({ email: mail, type: 'email' });
@@ -68,7 +69,8 @@ export default function LoginPage({ initialMode = 'login' }) {
         });
         if (data.session) {
           toast.success('Cuenta creada. ¡Bienvenido!');
-          setDest(from || ROUTES.CATALOG);
+          // ✅ CORREGIDO: Ahora va a HOME
+          setDest(from || ROUTES.HOME);
         } else {
           setOtp({ email: mail, type: 'signup' });
         }
@@ -85,7 +87,8 @@ export default function LoginPage({ initialMode = 'login' }) {
     const data = await authService.verifyCode(otp.email, code, otp.type);
     const profile = data.user ? await authService.getProfile(data.user.id).catch(() => null) : null;
     toast.success(otp.type === 'signup' ? 'Cuenta verificada. ¡Bienvenido!' : 'Bienvenido a Rogue Garage');
-    setDest(otp.type === 'signup' ? from || ROUTES.CATALOG : destinationFor(profile));
+    // ✅ CORREGIDO: Ahora va a HOME
+    setDest(otp.type === 'signup' ? from || ROUTES.HOME : destinationFor(profile));
     setOtp(null);
   };
 

@@ -24,12 +24,19 @@ export default function ProductDetailPage() {
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
-  setLoading(true);
-  // Cambia "getById" por el nombre real de tu función (ej. getProduct, getProductById, fetchProduct, etc.)
-  productsService.getProduct(id).then(setProduct).catch(console.error).finally(() => setLoading(false));
-}, [id]);
+    setLoading(true);
+    // ✅ CORREGIDO: Volvemos a usar getById que sí existe en productsService
+    productsService.getById(id)
+      .then(setProduct)
+      .catch((err) => {
+        console.error("Error al cargar el producto:", err);
+        setProduct(null);
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
 
   if (loading) return <StoreLayout floating={false}><p className="loader">Cargando producto...</p></StoreLayout>;
+  
   if (!product) {
     return (
       <StoreLayout floating={false}>
@@ -37,6 +44,7 @@ export default function ProductDetailPage() {
           <div className="empty">
             <i className="fa-solid fa-triangle-exclamation" />
             <h3>No encontramos este producto</h3>
+            <p>Puede que haya sido eliminado o el enlace esté mal.</p>
             <Link to={ROUTES.CATALOG} className="btn btn-primary">Volver al catálogo</Link>
           </div>
         </div>

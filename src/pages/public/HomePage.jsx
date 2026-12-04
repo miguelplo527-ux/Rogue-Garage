@@ -8,7 +8,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { CATEGORIES, CATEGORY_ICONS } from '../../utils/constants';
 import { useFrequentModels } from '../../hooks/useFrequentModels';
 import MovingCollection from '../../components/home/MovingCollection';
-import TidalLens from '../../components/home/TidalLens'; // ✅ Importamos la lupa
+import TidalLens from '../../components/home/TidalLens'; // ✅ La lupa
 import { useCollectionItems } from '../../hooks/useCollectionItems';
 
 export default function HomePage() {
@@ -33,8 +33,11 @@ export default function HomePage() {
 
   return (
     <StoreLayout>
+      {/* ✅ SECCIÓN HERO CON LA LUPA AL LADO DERECHO */}
       <section className="hero">
-        <div className="container hero-grid">
+        <div className="container hero-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '3rem', alignItems: 'center' }}>
+          
+          {/* Lado Izquierdo: Textos y Botones */}
           <div>
             <h1>Tu camioneta de lujo, con carácter propio.</h1>
             <p className="lead">
@@ -64,22 +67,20 @@ export default function HomePage() {
               </a>
             </div>
           </div>
+
+          {/* Lado Derecho: La Lupa (Reemplaza el recuadro verde) */}
+          <div style={{ width: '100%', maxWidth: '600px', margin: '0 auto' }}>
+            <TidalLens />
+          </div>
+
         </div>
       </section>
 
-      {/* ✅ NUEVA SECCIÓN: Colección y Lupa lado a lado */}
-      <section className="section" style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
-        <div className="container" style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
-          gap: '2rem', 
-          alignItems: 'center' 
-        }}>
-          <div style={{ maxWidth: '500px', margin: '0 auto', width: '100%' }}>
+      {/* ✅ SECCIÓN DE LA COLECCIÓN (Ahora está sola y más pequeña) */}
+      <section className="section" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
+        <div className="container" style={{ display: 'flex', justifyContent: 'center' }}>
+          <div style={{ width: '100%', maxWidth: '600px' }}>
             <MovingCollection items={collection} />
-          </div>
-          <div style={{ maxWidth: '600px', margin: '0 auto', width: '100%' }}>
-            <TidalLens />
           </div>
         </div>
       </section>
