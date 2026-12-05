@@ -1,7 +1,6 @@
 ﻿import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import HelpButton from '../common/HelpButton';
-import AdminNotifications from "../../pages/admin/AdminNotifications";   // ← NUEVA
 import './admin.css';
 
 export default function Layout() {
@@ -12,7 +11,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <HelpButton />
-      <AdminNotifications />                                     {/* ← NUEVA */}
+      {/* Se quitó AdminNotifications temporalmente para evitar el error de importación */}
     </div>
   );
 }
