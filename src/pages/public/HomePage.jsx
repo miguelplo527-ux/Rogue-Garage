@@ -39,10 +39,10 @@ export default function HomePage() {
           
           {/* Lado Izquierdo: Textos y Botones */}
           <div>
-            <h1>Tu camioneta de lujo, con carácter propio.</h1>
+            <h1>Haz que tu carro o camioneta refleje su propio carácter.</h1>
             <p className="lead">
-              Body kits, volantes, iluminación, tuning y accesorios para la Toyota TXL y otras camionetas premium.
-              Piezas seleccionadas y asesoría directa desde Bogotá.
+              Personalización de alto nivel en Bogotá: body kits, volantes, iluminación y 
+              accesorios premium para carros y camionetas. Piezas seleccionadas con asesoría directa.
             </p>
             <form className="hero-search" onSubmit={goSearch} role="search">
               <input
@@ -90,7 +90,7 @@ export default function HomePage() {
           <div className="section-head">
             <div>
               <h2>Compra por categoría</h2>
-              <p>Todo lo que tu camioneta necesita para verse y sentirse a otro nivel.</p>
+              <p>Elevamos la presencia de tu carro o camioneta al siguiente nivel, con diseño y acabados de lujo.</p>
             </div>
           </div>
           <div className="cat-grid">
@@ -134,8 +134,8 @@ export default function HomePage() {
           <div className="values-grid">
             <div className="value">
               <i className="fa-solid fa-car-side" />
-              <h3>Cada pieza, a la altura de tu camioneta</h3>
-              <p>Nuestro catálogo se enfoca en SUV y pickups de alta gama, empezando por la Toyota TXL.</p>
+              <h3>Acabados y piezas a la altura de tu vehículo.</h3>
+              <p>De carros a camionetas de gama alta: todo lo necesario para dejar su nave al pelo, con lujo y presencia de sobra.</p>
             </div>
             <div className="value">
               <i className="fa-solid fa-comments" />

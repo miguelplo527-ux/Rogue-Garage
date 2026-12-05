@@ -18,6 +18,6 @@ export const DEFAULT_COLLECTION = [
   { id: 'land-cruiser', name: 'Land Cruiser', caption: 'Estribos y protectores', image: '/images/coleccion/land-cruiser.svg' },
   { id: 'lexus', name: 'Lexus LX', caption: 'Iluminación y detalles cromados', image: '/images/coleccion/lexus.svg' },
   { id: 'hilux', name: 'Hilux GR', caption: 'Tuning y escape deportivo', image: '/images/coleccion/hilux.svg' },
-  { id: 'defender', name: 'Defender', caption: 'Accesorios para todo terreno premium', image: '/images/coleccion/defender.svg' },
-  { id: 'pickup-blanca', name: 'Pickup Premium', caption: 'Body kit y llaveros con logo', image: '/images/coleccion/pickup-blanca.svg' },
+  { id: 'LC300', name: 'LC300', caption: 'Accesorios para todo terreno premium', image: '/images/coleccion/LC300.svg' },
+  { id: 'Corvette', name: 'Corvette', caption: 'Body kit y llaveros con logo', image: '/images/coleccion/corvette.svg' },
 ];

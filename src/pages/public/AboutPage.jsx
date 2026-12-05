@@ -16,8 +16,8 @@ export default function AboutPage() {
         <div className="section about-intro" style={{ paddingTop: 24 }}>
           <div className="prose">
             <p>
-              Rogue Garage nació en Bogotá para quienes quieren que su camioneta se vea tan bien como se maneja.
-              Nos enfocamos en vehículos de lujo, especialmente camionetas como la Toyota TXL, y en lo que las hace únicas:
+              Rogue Garage nació en Bogotá para quienes buscan que su carro o camioneta de lujo se vea tan brutal como se maneja.
+              Nos especializamos en vehículos de gama alta, seleccionando piezas exclusivas para dejar cada nave al pelo y con carácter propio:
               <Link to={`${ROUTES.CATALOG}?cat=${encodeURIComponent('Body Kit')}`} className="inline-link">body kits</Link>,{' '}
               <Link to={`${ROUTES.CATALOG}?cat=${encodeURIComponent('Camionetas y Autos')}`} className="inline-link">accesorios para camionetas y autos</Link>,{' '}
               <Link to={`${ROUTES.CATALOG}?cat=${encodeURIComponent('Iluminación')}`} className="inline-link">iluminación</Link>,{' '}
@@ -32,7 +32,7 @@ export default function AboutPage() {
           <TidalLens />
         </div>
         <div className="values-grid" style={{ paddingBottom: 48 }}>
-          <div className="value"><i className="fa-solid fa-gem" /><h3>Selección cuidada</h3><p>Pocas piezas, bien elegidas, para camionetas premium.</p></div>
+          <div className="value"><i className="fa-solid fa-gem" /><h3>Selección cuidada</h3><p>Nada de relleno: pocas piezas, bien escogidas, para carros y camionetas de lujo.</p></div>
           <div className="value"><i className="fa-solid fa-comments" /><h3>Trato directo</h3><p>Hablas con quien conoce el producto, sin intermediarios.</p></div>
           <div className="value"><i className="fa-solid fa-cart-shopping" /><h3>Compra simple</h3><p>Crea tu cuenta, arma tu carrito y envía tu pedido en minutos.</p></div>
         </div>
@@ -47,7 +47,7 @@ export default function AboutPage() {
         </div>
         <div className="cta-band" style={{ marginBottom: 64 }}>
           <div>
-            <h2>Hablemos de tu camioneta</h2>
+            <h2>Hablemos de tu nave</h2>
             <p>Cuéntanos qué modelo tienes y qué quieres lograr.</p>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
