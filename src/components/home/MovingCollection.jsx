@@ -141,10 +141,13 @@ export default function MovingCollection({ items }) {
       clone.style.width = `${lerp(r.w, t.w, e)}px`;
       clone.style.height = `${lerp(r.h, t.h, e)}px`;
       const img = cloneImgRef.current;
-      const ratio = s.mobile ? 1 : 2 - e; // la imagen pasa de 200% a 100% del ancho
+      
+      // ✅ ZOOM SUAVE: De 120% a 100% para que la calidad de la foto se mantenga
+      const ratio = s.mobile ? 1 : 1.2 - (e * 0.2); 
       img.style.width = `${ratio * 100}%`;
       img.style.left = `${-((ratio - 1) / 2) * 100}%`;
       img.style.transform = `translate3d(${sel.shift * (1 - e)}px,0,0)`;
+      
       const v = easeInOutQuart((s.T - tm.veilDelay) / tm.veilDur);
       veil.style.transform = `translate3d(${(1 - v) * 101}%,0,0)`;
     } else {
@@ -256,7 +259,7 @@ export default function MovingCollection({ items }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, mobile]);
 
-  // ✅ Avance automático: una tarjeta cada 7 segundos (7000 ms)
+  // Avance automático: una tarjeta cada 7 segundos
   useEffect(() => {
     const id = setInterval(() => {
       const s = S.current;

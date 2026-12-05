@@ -11,10 +11,11 @@
 }
 .mc:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
+/* ✅ Título mantenido con el tamaño exacto que te gustó */
 .mc-title {
   position: absolute; left: 6%; top: 5%; z-index: 5; margin: 0;
   font-family: var(--font-display); font-weight: 700; line-height: .9; letter-spacing: 1px;
-  font-size: calc(var(--mc-geo, min(100vw, 1480px)) * .065); /* antes: .09 */
+  font-size: calc(var(--mc-geo, min(100vw, 1480px)) * .065); 
   color: var(--accent); pointer-events: none; transition: color .4s ease;
 }
 .mc[data-open='true'] .mc-title { color: var(--accent-ink); }
@@ -38,7 +39,13 @@
   position: absolute; inset: 0; display: block; overflow: hidden;
   border-radius: 10px; border: 1px solid var(--border); background: var(--bg-deep);
 }
-.mc-img { position: absolute; top: 0; left: -50%; width: 200%; max-width: none; height: 100%; object-fit: cover; will-change: transform; pointer-events: none; }
+
+/* ✅ IMAGEN CORREGIDA: Sin el zoom excesivo del 200% para que no se vea pixeleada */
+.mc-img { 
+  position: absolute; top: 0; left: 0; width: 100%; max-width: none; height: 100%; 
+  object-fit: cover; object-position: center; will-change: transform; pointer-events: none; 
+}
+
 .mc-name {
   position: absolute; left: 2px; right: 0; top: calc(100% + 14px);
   font-size: 1.05rem; font-weight: 600; letter-spacing: .2px; color: var(--text);
@@ -86,9 +93,10 @@
 }
 .mc-track.is-list .mc-card { width: 100%; height: auto; aspect-ratio: 4 / 5; scroll-snap-align: center; }
 .mc-track.is-list .mc-img { left: 0; width: 100%; }
+
 @media (max-width: 767.98px) {
-  .mc { height: 80svh; min-height: 520px; } /* antes: 100svh y 620px */
-  .mc-title { font-size: calc(var(--mc-geo, 100vw) * .11); } /* antes: .14 */
+  .mc { height: 80svh; min-height: 520px; }
+  .mc-title { font-size: calc(var(--mc-geo, 100vw) * .11); }
   .mc-controls { left: 0; right: 0; justify-content: center; bottom: 1.5%; }
   .mc-panel { flex-direction: column; align-items: stretch; gap: 8px; bottom: 2.5%; }
   .mc-panel h3 { font-size: 1.6rem; }

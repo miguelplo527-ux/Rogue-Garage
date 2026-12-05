@@ -68,8 +68,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Lado Derecho: La Lupa (Reemplaza el recuadro verde) */}
-          <div style={{ width: '100%', maxWidth: '600px', margin: '0 auto' }}>
+          {/* Lado Derecho: La Lupa (Más amplia para mejor calidad visual) */}
+          <div style={{ width: '100%', maxWidth: '750px', margin: '0 auto' }}>
             <TidalLens />
           </div>
 
