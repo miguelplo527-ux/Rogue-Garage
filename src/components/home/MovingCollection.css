@@ -40,7 +40,7 @@
   border-radius: 10px; border: 1px solid var(--border); background: var(--bg-deep);
 }
 
-/* ✅ IMAGEN CORREGIDA: Sin el zoom excesivo del 200% para que no se vea pixeleada */
+/* ✅ IMAGEN CORREGIDA: Encuadre perfecto sin recortes excesivos */
 .mc-img { 
   position: absolute; top: 0; left: 0; width: 100%; max-width: none; height: 100%; 
   object-fit: cover; object-position: center; will-change: transform; pointer-events: none; 

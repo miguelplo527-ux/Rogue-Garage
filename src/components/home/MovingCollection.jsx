@@ -87,7 +87,7 @@ export default function MovingCollection({ items }) {
     root.style.setProperty('--mc-w', `${s.W}px`);
     if (!isMobile) {
       s.cardH = 0.47 * s.H;
-      s.cardW = 0.75 * s.cardH;
+      s.cardW = 1.2 * s.cardH; // ✅ Tarjeta más ancha (horizontal) para que el carro quepa completo
       s.gap = s.cardW * (0.03 / 0.22);
       s.cycle = (s.cardW + s.gap) * s.n;
       root.style.setProperty('--mc-cw', `${s.cardW}px`);

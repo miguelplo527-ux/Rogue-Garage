@@ -3,8 +3,8 @@
 .tl-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9; /* Proporción de pantalla de cine */
-  max-height: 480px;    /* Evita que se vuelva gigante */
+  aspect-ratio: 16 / 9; /* Formato panorámico para ver bien el carro */
+  max-height: 480px;    
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--border, #4b576b);

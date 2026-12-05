@@ -30,24 +30,24 @@ uniform float uTime;
 uniform float uRipple;
 varying vec2 vUv;
 
-vec2 cover(vec2 uv, vec2 img) {
+vec2 contain(vec2 uv, vec2 img) {
   float rs = uRes.x / uRes.y;
   float ri = img.x / img.y;
-  vec2 s = rs > ri ? vec2(1.0, ri / rs) : vec2(rs / ri, 1.0);
+  vec2 s = rs > ri ? vec2(1.0, rs / ri) : vec2(ri / rs, 1.0);
   return (uv - 0.5) * s + 0.5;
 }
 
 vec3 splitBefore(vec2 uv, vec2 o) {
-  float r = texture2D(uBefore, cover(uv + o, uSizeB)).r;
-  float g = texture2D(uBefore, cover(uv, uSizeB)).g;
-  float b = texture2D(uBefore, cover(uv - o, uSizeB)).b;
+  float r = texture2D(uBefore, contain(uv + o, uSizeB)).r;
+  float g = texture2D(uBefore, contain(uv, uSizeB)).g;
+  float b = texture2D(uBefore, contain(uv - o, uSizeB)).b;
   return vec3(r, g, b);
 }
 
 vec3 splitAfter(vec2 uv, vec2 o) {
-  float r = texture2D(uAfter, cover(uv + o, uSizeA)).r;
-  float g = texture2D(uAfter, cover(uv, uSizeA)).g;
-  float b = texture2D(uAfter, cover(uv - o, uSizeA)).b;
+  float r = texture2D(uAfter, contain(uv + o, uSizeA)).r;
+  float g = texture2D(uAfter, contain(uv, uSizeA)).g;
+  float b = texture2D(uAfter, contain(uv - o, uSizeA)).b;
   return vec3(r, g, b);
 }
 
@@ -101,7 +101,6 @@ export default function TidalLens() {
   const [diameter, setDiameter] = useState(55);
   const [locked, setLocked] = useState(false);
 
-  // ✅ ÚNICO CAMBIO: Jalamos las DOS imágenes (Antes y Después) guardadas desde el admin
   const imgs = useMemo(() => {
     const defaultImgs = getLensImages();
     const customBefore = localStorage.getItem('rg_hero_before_image');
