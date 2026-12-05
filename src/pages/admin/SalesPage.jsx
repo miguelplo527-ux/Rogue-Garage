@@ -160,21 +160,14 @@ export default function SalesPage() {
       const { error: saleError } = await supabase.from('sales').insert(salePayload);
       if (saleError) throw saleError;
 
-      // Descontar stock de cada producto
+      // Descontar stock de cada producto (Directo a la tabla, sin RPC)
       for (const item of cart) {
-        const { error: rpcError } = await supabase.rpc('decrement_stock', {
-          product_id: item.id,
-          amount: item.quantity,
-        });
-
-        if (rpcError) {
-          const newStock = Math.max(0, Number(item.stock) - Number(item.quantity));
-          const { error: updateError } = await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', item.id);
-          if (updateError) throw updateError;
-        }
+        const newStock = Math.max(0, Number(item.stock) - Number(item.quantity));
+        const { error: updateError } = await supabase
+          .from('products')
+          .update({ stock: newStock })
+          .eq('id', item.id);
+        if (updateError) throw updateError;
       }
 
       toast.success(`Venta confirmada por ${formatMoney(totalSale)}`);
@@ -229,7 +222,7 @@ export default function SalesPage() {
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-      {/* HEADER CON NOTIFICACIONES Y PESTAÑAS */}
+      {/* HEADER CON PESTAÑAS */}
       <div
         style={{
           display: 'flex',
@@ -242,49 +235,45 @@ export default function SalesPage() {
       >
         <h1 style={{ color: '#fff', margin: 0, fontSize: '2rem' }}>Módulo de Ventas</h1>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <NotificationBell role="admin" />
-
-          <div
+        <div
+          style={{
+            display: 'flex',
+            background: '#1d2430',
+            borderRadius: '8px',
+            padding: '4px',
+            border: '1px solid #4b576b',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('pos')}
             style={{
-              display: 'flex',
-              background: '#1d2430',
-              borderRadius: '8px',
-              padding: '4px',
-              border: '1px solid #4b576b',
+              padding: '8px 16px',
+              background: activeTab === 'pos' ? '#c8a874' : 'transparent',
+              color: activeTab === 'pos' ? '#1a1408' : '#aab2c0',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
             }}
           >
-            <button
-              type="button"
-              onClick={() => setActiveTab('pos')}
-              style={{
-                padding: '8px 16px',
-                background: activeTab === 'pos' ? '#c8a874' : 'transparent',
-                color: activeTab === 'pos' ? '#1a1408' : '#aab2c0',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-              }}
-            >
-              Punto de Venta
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('historial')}
-              style={{
-                padding: '8px 16px',
-                background: activeTab === 'historial' ? '#c8a874' : 'transparent',
-                color: activeTab === 'historial' ? '#1a1408' : '#aab2c0',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-              }}
-            >
-              Historial
-            </button>
-          </div>
+            Punto de Venta
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('historial')}
+            style={{
+              padding: '8px 16px',
+              background: activeTab === 'historial' ? '#c8a874' : 'transparent',
+              color: activeTab === 'historial' ? '#1a1408' : '#aab2c0',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Historial
+          </button>
         </div>
       </div>
 
@@ -406,8 +395,6 @@ export default function SalesPage() {
                             Unit.: {formatMoney(item.price)} · Disp.: {item.stock}
                           </div>
                         </td>
-
-                        {/* CONTROLES DE CANTIDAD: - , NÚMERO EXACTO Y + */}
                         <td style={{ padding: '0.9rem 1rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <button
@@ -464,11 +451,9 @@ export default function SalesPage() {
                             </button>
                           </div>
                         </td>
-
                         <td style={{ padding: '0.9rem 1rem', color: '#c8a874', fontWeight: 'bold' }}>
                           {formatMoney(item.price * item.quantity)}
                         </td>
-
                         <td style={{ padding: '0.9rem 1rem', textAlign: 'center' }}>
                           <button
                             type="button"
@@ -583,7 +568,6 @@ export default function SalesPage() {
           </div>
         </div>
       ) : (
-        /* HISTORIAL DE VENTAS CON EXPORTACIÓN CSV Y PDF */
         <div>
           <div
             style={{
