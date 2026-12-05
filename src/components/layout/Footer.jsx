@@ -9,7 +9,7 @@ export default function Footer() {
       <div className="container footer-grid">
         <div>
           <h4>Rogue Garage</h4>
-          <p>Body kits, tuning y accesorios de lujo para camionetas y SUV premium como la Toyota TXL. Atención personalizada desde Bogotá.</p>
+          <p>Personalización de alto nivel en Bogotá: body kits, volantes, iluminación y accesorios premium para carros y camionetas. Piezas seleccionadas con asesoría directa</p>
         </div>
         <div>
           <h4>Navegación</h4>

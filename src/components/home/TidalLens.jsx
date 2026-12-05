@@ -101,14 +101,16 @@ export default function TidalLens() {
   const [diameter, setDiameter] = useState(55);
   const [locked, setLocked] = useState(false);
 
-  // ✅ MODIFICACIÓN: Jalamos la imagen guardada desde el admin
+  // ✅ ÚNICO CAMBIO: Jalamos las DOS imágenes (Antes y Después) guardadas desde el admin
   const imgs = useMemo(() => {
     const defaultImgs = getLensImages();
-    const customHero = localStorage.getItem('rg_hero_car_image');
-    if (customHero) {
-      return { before: defaultImgs.before, after: customHero };
-    }
-    return defaultImgs;
+    const customBefore = localStorage.getItem('rg_hero_before_image');
+    const customAfter = localStorage.getItem('rg_hero_after_image');
+    
+    return { 
+      before: customBefore || defaultImgs.before, 
+      after: customAfter || defaultImgs.after 
+    };
   }, []);
 
   const stageRef = useRef(null);
