@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import Swal from 'sweetalert2'; // ✅ Importamos SweetAlert2
 import { galleryService } from '../../services/galleryService';
 
 const cleanImageUrl = (raw) => {
   const url = (raw || '').trim();
   if (!/^https:\/\/\S+$/i.test(url)) return null;
   if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !/\/upload\/[a-z]{1,3}_/i.test(url)) {
-    return url.replace('/upload/', '/upload/f_auto,q_auto/');
+    return url.replace('/upload/', '/upload/w_1200,q_auto:best,f_auto/');
   }
   return url;
 };
@@ -21,7 +22,6 @@ export default function GalleryPage() {
   const [busy, setBusy] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
 
-  // ✅ Estados para las dos imágenes de la lupa (Antes y Después)
   const [heroBefore, setHeroBefore] = useState('');
   const [heroAfter, setHeroAfter] = useState('');
   const [urlBefore, setUrlBefore] = useState('');
@@ -29,8 +29,6 @@ export default function GalleryPage() {
 
   useEffect(() => {
     galleryService.getAll().then(setPhotos).catch((e) => { console.error(e); toast.error('No se pudo cargar la galería'); });
-    
-    // Cargar imágenes actuales (o las de por defecto)
     setHeroBefore(localStorage.getItem('rg_hero_before_image') || '/images/hero-suv.svg');
     setHeroAfter(localStorage.getItem('rg_hero_after_image') || '/images/hero-suv.svg');
   }, []);
@@ -52,18 +50,37 @@ export default function GalleryPage() {
     }
   };
 
+  // ✅ SWEETALERT 2 PARA ELIMINAR FOTO DEL CARRUSEL
   const remove = async (id) => {
-    if (!window.confirm('¿Quitar esta foto del carrusel?')) return;
-    try { await galleryService.remove(id); toast.success('Foto eliminada'); galleryService.getAll().then(setPhotos); } catch { toast.error('No se pudo eliminar'); }
+    const result = await Swal.fire({
+      title: '¿Quitar esta foto?',
+      text: 'Esta acción la eliminará del carrusel de inicio de forma permanente.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#c8a874', // Color dorado
+      cancelButtonColor: '#e5484d',  // Color rojo
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      background: '#1d2430', // Fondo oscuro
+      color: '#fff'          // Letras blancas
+    });
+
+    if (result.isConfirmed) {
+      try { 
+        await galleryService.remove(id); 
+        toast.success('Foto eliminada'); 
+        galleryService.getAll().then(setPhotos); 
+      } catch { 
+        toast.error('No se pudo eliminar'); 
+      }
+    }
   };
 
-  // ✅ Guardar ambas imágenes
   const saveHeroImages = () => {
     const urlB = cleanImageUrl(urlBefore);
     const urlA = cleanImageUrl(urlAfter);
-
     if (!urlB && !urlA) return toast.error('Pega al menos un enlace válido');
-
+    
     if (urlB) {
       localStorage.setItem('rg_hero_before_image', urlB);
       setHeroBefore(urlB);
@@ -74,16 +91,31 @@ export default function GalleryPage() {
       setHeroAfter(urlA);
       setUrlAfter('');
     }
-    
     toast.success('¡Imágenes de la lupa actualizadas!');
   };
 
-  const resetHeroImages = () => {
-    localStorage.removeItem('rg_hero_before_image');
-    localStorage.removeItem('rg_hero_after_image');
-    setHeroBefore('/images/hero-suv.svg');
-    setHeroAfter('/images/hero-suv.svg');
-    toast.success('Imágenes originales restauradas');
+  // ✅ SWEETALERT 2 PARA RESTAURAR LAS IMÁGENES DE LA LUPA
+  const resetHeroImages = async () => {
+    const result = await Swal.fire({
+      title: '¿Restaurar imágenes originales?',
+      text: 'Las imágenes de la lupa volverán a las que vienen por defecto en la página.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#c8a874',
+      cancelButtonColor: '#4b576b',
+      confirmButtonText: 'Sí, restaurar',
+      cancelButtonText: 'Cancelar',
+      background: '#1d2430',
+      color: '#fff'
+    });
+
+    if (result.isConfirmed) {
+      localStorage.removeItem('rg_hero_before_image');
+      localStorage.removeItem('rg_hero_after_image');
+      setHeroBefore('/images/hero-suv.svg');
+      setHeroAfter('/images/hero-suv.svg');
+      toast.success('Imágenes originales restauradas');
+    }
   };
 
   return (
@@ -91,38 +123,21 @@ export default function GalleryPage() {
       <h1 style={{ color: '#fff', marginBottom: '0.5rem' }}>Galería y Portada</h1>
       <p style={{ color: '#aab2c0', marginBottom: '1.5rem' }}>Administra las fotos del carrusel y las imágenes de la lupa (Inicio).</p>
 
-      {/* ✅ SECCIÓN 1: IMÁGENES DE LA LUPA (ANTES Y DESPUÉS) */}
+      {/* SECCIÓN 1: IMÁGENES DE LA LUPA */}
       <div style={{ ...box, border: '1px solid #c8a874', marginBottom: '2rem', maxWidth: '700px' }}>
         <h2 style={{ color: '#c8a874', marginTop: 0, fontSize: '1.2rem', marginBottom: '1rem' }}>Imágenes de la Lupa (Antes y Después)</h2>
-        <p style={{ color: '#aab2c0', fontSize: '0.9rem', marginBottom: '1rem' }}>
-          Sube el carro original (Antes) y el carro modificado (Después).
-        </p>
+        <p style={{ color: '#aab2c0', fontSize: '0.9rem', marginBottom: '1rem' }}>Sube el carro original (Antes) y el carro modificado (Después).</p>
         
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-          {/* ANTES */}
           <div>
             <p style={{ color: '#fff', fontWeight: 'bold', marginBottom: '0.5rem' }}>1. Antes (Carro Original)</p>
             <img src={heroBefore} alt="Antes" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, border: '1px solid #4b576b', background: '#10141b', marginBottom: '0.5rem' }} />
-            <input 
-              type="url" 
-              placeholder="URL del carro original..." 
-              value={urlBefore} 
-              onChange={(e) => setUrlBefore(e.target.value)} 
-              style={{ ...input, marginBottom: '0.5rem' }} 
-            />
+            <input type="url" placeholder="URL del carro original..." value={urlBefore} onChange={(e) => setUrlBefore(e.target.value)} style={{ ...input, marginBottom: '0.5rem' }} />
           </div>
-
-          {/* DESPUÉS */}
           <div>
             <p style={{ color: '#fff', fontWeight: 'bold', marginBottom: '0.5rem' }}>2. Después (Carro Modificado)</p>
             <img src={heroAfter} alt="Después" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, border: '1px solid #4b576b', background: '#10141b', marginBottom: '0.5rem' }} />
-            <input 
-              type="url" 
-              placeholder="URL del carro modificado..." 
-              value={urlAfter} 
-              onChange={(e) => setUrlAfter(e.target.value)} 
-              style={{ ...input, marginBottom: '0.5rem' }} 
-            />
+            <input type="url" placeholder="URL del carro modificado..." value={urlAfter} onChange={(e) => setUrlAfter(e.target.value)} style={{ ...input, marginBottom: '0.5rem' }} />
           </div>
         </div>
 
@@ -163,4 +178,4 @@ export default function GalleryPage() {
       </div>
     </div>
   );
-} 
+}
